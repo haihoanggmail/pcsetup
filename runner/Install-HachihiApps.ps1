@@ -78,13 +78,6 @@ if (-not (Test-Path -LiteralPath $SelectionPath)) {
     exit 2
 }
 
-if (-not $NoElevation -and -not (Test-Administrator)) {
-    Write-Host 'Đang yêu cầu quyền Administrator...' -ForegroundColor Yellow
-    $args = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"' + $PSCommandPath + '"'),'-SelectionPath',('"' + (Resolve-Path -LiteralPath $SelectionPath).Path + '"'))
-    try { Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList ($args -join ' '); exit 0 }
-    catch { Write-Host "Không thể nâng quyền: $($_.Exception.Message)" -ForegroundColor Red; exit 3 }
-}
-
 $root = Split-Path -Parent (Resolve-Path -LiteralPath $SelectionPath).Path
 $logDir = Join-Path $root 'logs'
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
