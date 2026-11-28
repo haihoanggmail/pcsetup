@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-28",
+  "rawBaseUrl": "https://raw.githubusercontent.com/haihoanggmail/pcsetup/main/public/fonts",
+  "collections": [
+    {
+      "id": "abc-tcvn3-pack",
+      "code": "ABC",
+      "name": "Bộ Font ABC (TCVN3 – .VnTime, .VnArial…)",
+      "shortName": "ABC / TCVN3",
+      "encoding": "TCVN3 (ABC)",
+      "description": "Bộ font bảng mã ABC / TCVN3 (.VnTime, .VnArial, .VnTimeH…) giải nén trực tiếp từ kho GitHub.",
+      "repoPath": "public/fonts/abc-tcvn3.zip",
+      "rawUrl": "https://raw.githubusercontent.com/haihoanggmail/pcsetup/main/public/fonts/abc-tcvn3.zip",
+      "sampleFonts": [".VnTime", ".VnTimeH", ".VnArial", ".VnArialH", ".VnUniverse"],
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": ["font", "vietnamese", "abc", "tcvn3", "github"]
+    },
+    {
+      "id": "vni-fonts-pack",
+      "code": "VNI",
+      "name": "Bộ Font VNI (VNI-Times, VNI-Helve…)",
+      "shortName": "VNI Windows",
+      "encoding": "VNI-Windows",
+      "description": "Bộ font bảng mã VNI (VNI-Times, VNI-Helve, VNI-Aptima…) giải nén trực tiếp từ kho GitHub.",
+      "repoPath": "public/fonts/vni-fonts.zip",
+      "rawUrl": "https://raw.githubusercontent.com/haihoanggmail/pcsetup/main/public/fonts/vni-fonts.zip",
+      "sampleFonts": ["VNI-Times", "VNI-Helve", "VNI-Aptima", "VNI-Aztek", "VNI-Thufap"],
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": ["font", "vietnamese", "vni", "github"]
+    }
+  ]
+}

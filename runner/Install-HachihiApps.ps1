@@ -143,6 +143,34 @@ function Get-SafeFileName([string]$Name) {
 function Get-Sha256([string]$Path) {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
+function Register-WindowsFontSession {
+    param([string[]]$FontPaths)
+    if (-not $FontPaths -or $FontPaths.Count -eq 0) { return }
+    try {
+        if (-not ([System.Management.Automation.PSTypeName]'Hachihi.NativeFont').Type) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace Hachihi {
+    public static class NativeFont {
+        [DllImport("gdi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern int AddFontResourceW(string lpFileName);
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        public static extern bool SendNotifyMessageW(IntPtr hWnd, uint Msg, UIntPtr wParam, IntPtr lParam);
+    }
+}
+'@ -ErrorAction Stop
+        }
+        $added = 0
+        foreach ($fp in $FontPaths) {
+            if ([Hachihi.NativeFont]::AddFontResourceW($fp) -gt 0) { $added++ }
+        }
+        if ($added -gt 0) {
+            [void][Hachihi.NativeFont]::SendNotifyMessageW([IntPtr]0xffff, 0x001D, [UIntPtr]::Zero, [IntPtr]::Zero)
+        }
+    } catch {}
+}
+
 function Install-FontPackage {
     param($App)
     if ([string]::IsNullOrWhiteSpace([string]$App.downloadUrl)) { throw 'Font chưa có downloadUrl. Hãy cấu hình URL HTTPS trong catalog.' }
@@ -151,7 +179,8 @@ function Install-FontPackage {
     $work = Join-Path $env:TEMP ('HCH-Font-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $work -Force | Out-Null
     try {
-        $leaf = [IO.Path]::GetFileName($uri.AbsolutePath)
+        $rawPath = [Uri]::UnescapeDataString($uri.AbsolutePath)
+        $leaf = [IO.Path]::GetFileName($rawPath)
         if ([string]::IsNullOrWhiteSpace($leaf)) { $leaf = 'font-download.bin' }
         $download = Join-Path $work (Get-SafeFileName $leaf)
         Write-Host '      › Đang tải gói font...' -ForegroundColor DarkGray
@@ -168,6 +197,7 @@ function Install-FontPackage {
             $archive = [IO.Compression.ZipFile]::OpenRead($download)
             try {
                 foreach ($entry in $archive.Entries) {
+                    if ([string]::IsNullOrWhiteSpace($entry.Name)) { continue }
                     $entryExt = [IO.Path]::GetExtension($entry.Name).ToLowerInvariant()
                     if ($entryExt -notin @('.ttf','.otf','.ttc')) { continue }
                     $dest = Join-Path $work (Get-SafeFileName $entry.Name)
@@ -178,20 +208,48 @@ function Install-FontPackage {
         } elseif ($ext -in @('.ttf','.otf','.ttc')) { $fontFiles += $download }
         else { throw 'Định dạng font không hỗ trợ. Chỉ nhận .ttf, .otf, .ttc hoặc .zip chứa các file font.' }
         if ($fontFiles.Count -eq 0) { throw 'Không tìm thấy file TTF/OTF/TTC trong gói tải về.' }
+
         $fontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
         New-Item -ItemType Directory -Path $fontDir -Force | Out-Null
         $regPath = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
         if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
+        $existingProps = $null
+        try { $existingProps = Get-ItemProperty -LiteralPath $regPath -ErrorAction SilentlyContinue } catch {}
+
+        $installedCount = 0
+        $skippedCount = 0
+        $registeredPaths = @()
         foreach ($font in $fontFiles) {
             $fontName = [IO.Path]::GetFileName($font)
             $target = Join-Path $fontDir $fontName
+            $extLower = [IO.Path]::GetExtension($fontName).ToLowerInvariant()
+            $displayName = if ($extLower -eq '.otf') {
+                [IO.Path]::GetFileNameWithoutExtension($fontName) + ' (OpenType)'
+            } else {
+                [IO.Path]::GetFileNameWithoutExtension($fontName) + ' (TrueType)'
+            }
+            $currentVal = $null
+            if ($existingProps -and ($existingProps.PSObject.Properties.Name -contains $displayName)) {
+                $currentVal = [string]$existingProps.$displayName
+            }
+            if ((Test-Path -LiteralPath $target) -and ($currentVal -eq $target)) {
+                $skippedCount++
+                Write-LogFile "Font đã cài sẵn: $fontName"
+                continue
+            }
             Copy-Item -LiteralPath $font -Destination $target -Force
-            $displayName = [IO.Path]::GetFileNameWithoutExtension($fontName) + ' (TrueType)'
-            if ([IO.Path]::GetExtension($fontName).ToLowerInvariant() -eq '.otf') { $displayName = [IO.Path]::GetFileNameWithoutExtension($fontName) + ' (OpenType)' }
-            New-ItemProperty -Path $regPath -Name $displayName -Value $fontName -PropertyType String -Force | Out-Null
-            Write-LogFile "Đã cài font: $fontName"
+            New-ItemProperty -Path $regPath -Name $displayName -Value $target -PropertyType String -Force | Out-Null
+            $registeredPaths += $target
+            $installedCount++
+            Write-LogFile "Đã cài font: $fontName -> $target"
         }
-        return "Đã cài $($fontFiles.Count) file font vào tài khoản Windows hiện tại."
+        if ($registeredPaths.Count -gt 0) {
+            Register-WindowsFontSession -FontPaths $registeredPaths
+        }
+        if ($installedCount -eq 0 -and $skippedCount -gt 0) {
+            return @{ Status = 'Skipped'; Message = "Đã có sẵn $skippedCount file font trên máy (bỏ qua)" }
+        }
+        return @{ Status = 'Success'; Message = "Đã cài $installedCount file font vào Windows (sẵn sàng dùng ngay)" }
     } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
@@ -361,8 +419,9 @@ foreach ($app in $selection.apps) {
                 else { throw "WinGet kết thúc với mã lỗi $exitCode." }
             }
         } elseif ($app.type -eq 'font') {
-            $message = Install-FontPackage -App $app
-            $status = 'Success'
+            $fontResult = Install-FontPackage -App $app
+            $status = $fontResult.Status
+            $message = $fontResult.Message
         } else { throw "Loại cài đặt chưa hỗ trợ: $($app.type)" }
     } catch {
         $message = $_.Exception.Message

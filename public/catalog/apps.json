@@ -56,6 +56,7 @@
       "description": "Trình duyệt Google Chrome",
       "publisher": "Google",
       "defaultSelected": true,
+      "recommended": true,
       "enabled": true,
       "tags": [
         "browser",
@@ -99,6 +100,7 @@
       "description": "Ứng dụng nhắn tin và gọi điện Zalo",
       "publisher": "VNG",
       "defaultSelected": true,
+      "recommended": true,
       "enabled": true,
       "tags": [
         "chat",
@@ -142,6 +144,7 @@
       "description": "Bộ gõ tiếng Việt",
       "publisher": "UniKey",
       "defaultSelected": true,
+      "recommended": true,
       "enabled": true,
       "tags": [
         "vietnamese",
@@ -171,6 +174,7 @@
       "description": "Nén và giải nén file",
       "publisher": "7-Zip",
       "defaultSelected": true,
+      "recommended": true,
       "enabled": true,
       "tags": [
         "archive"
@@ -213,6 +217,7 @@
       "description": "Trình phát video và âm thanh",
       "publisher": "VideoLAN",
       "defaultSelected": false,
+      "recommended": true,
       "enabled": true,
       "tags": [
         "video",
@@ -228,6 +233,7 @@
       "description": "Trình soạn thảo mã nguồn",
       "publisher": "Microsoft",
       "defaultSelected": false,
+      "recommended": true,
       "enabled": true,
       "tags": [
         "code"
@@ -242,6 +248,7 @@
       "description": "Quản lý phiên bản mã nguồn",
       "publisher": "Git",
       "defaultSelected": false,
+      "recommended": true,
       "enabled": true,
       "tags": [
         "code"
@@ -269,6 +276,7 @@
       "description": "Font mã nguồn mở hỗ trợ tiếng Việt; tải file TTF trực tiếp từ Google Fonts.",
       "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf",
       "defaultSelected": false,
+      "recommended": true,
       "enabled": true,
       "tags": [
         "font",
@@ -276,6 +284,130 @@
         "ofl"
       ],
       "publisher": "Google Fonts",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "noto-serif-font",
+      "name": "Noto Serif – Font có chân tiếng Việt",
+      "category": "fonts",
+      "type": "font",
+      "description": "Font có chân chuẩn văn bản, thay thế tốt Times New Roman; hỗ trợ đầy đủ dấu tiếng Việt.",
+      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/NotoSerif%5Bwdth%2Cwght%5D.ttf",
+      "defaultSelected": false,
+      "recommended": true,
+      "enabled": true,
+      "tags": [
+        "font",
+        "vietnamese",
+        "serif",
+        "office"
+      ],
+      "publisher": "Google Fonts",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "roboto-font",
+      "name": "Roboto – Font phổ biến tiếng Việt",
+      "category": "fonts",
+      "type": "font",
+      "description": "Font hiện đại của Google, hiển thị rõ nét tiếng Việt cho văn phòng và thiết kế.",
+      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf",
+      "defaultSelected": false,
+      "recommended": true,
+      "enabled": true,
+      "tags": [
+        "font",
+        "vietnamese",
+        "sans-serif"
+      ],
+      "publisher": "Google Fonts",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "inter-font",
+      "name": "Inter – Font giao diện tiếng Việt",
+      "category": "fonts",
+      "type": "font",
+      "description": "Font tối ưu cho màn hình và UI, đầy đủ bộ dấu tiếng Việt.",
+      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "font",
+        "vietnamese",
+        "ui"
+      ],
+      "publisher": "Google Fonts",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "be-vietnam-pro-font",
+      "name": "Be Vietnam Pro – Font Việt hóa chuẩn",
+      "category": "fonts",
+      "type": "font",
+      "description": "Font được thiết kế riêng cho tiếng Việt, cân đối dấu thanh cực đẹp.",
+      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/BeVietnamPro-Regular.ttf",
+      "defaultSelected": false,
+      "recommended": true,
+      "enabled": true,
+      "tags": [
+        "font",
+        "vietnamese",
+        "design"
+      ],
+      "publisher": "Google Fonts",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "open-sans-font",
+      "name": "Open Sans – Font văn phòng tiếng Việt",
+      "category": "fonts",
+      "type": "font",
+      "description": "Font chữ dễ đọc cho báo cáo, slide thuyết trình và tài liệu tiếng Việt.",
+      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OpenSans%5Bwdth%2Cwght%5D.ttf",
+      "defaultSelected": false,
+      "recommended": true,
+      "enabled": true,
+      "tags": [
+        "font",
+        "vietnamese",
+        "office"
+      ],
+      "publisher": "Google Fonts",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "montserrat-font",
+      "name": "Montserrat – Font tiêu đề tiếng Việt",
+      "category": "fonts",
+      "type": "font",
+      "description": "Font hình học hiện đại cho banner, slide và thiết kế đồ họa tiếng Việt.",
+      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "font",
+        "vietnamese",
+        "design"
+      ],
+      "publisher": "Google Fonts",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "jetbrains-mono-font",
+      "name": "JetBrains Mono – Font lập trình tiếng Việt",
+      "category": "fonts",
+      "type": "font",
+      "description": "Font monospace cho VS Code và Terminal, hỗ trợ hiển thị tiếng Việt.",
+      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "font",
+        "vietnamese",
+        "code"
+      ],
+      "publisher": "JetBrains / Google Fonts",
       "license": "SIL Open Font License 1.1"
     }
   ]
