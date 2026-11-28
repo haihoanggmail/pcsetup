@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "1.0.0",
+  "updatedAt": "2026-11-28",
+  "categories": [
+    {
+      "id": "browser",
+      "name": "Trình duyệt",
+      "icon": "🌐",
+      "description": "Trình duyệt web phổ biến"
+    },
+    {
+      "id": "communication",
+      "name": "Liên lạc – Họp trực tuyến",
+      "icon": "💬",
+      "description": "Nhắn tin và họp trực tuyến"
+    },
+    {
+      "id": "vietnamese",
+      "name": "Tiếng Việt – Văn phòng",
+      "icon": "📝",
+      "description": "Bộ gõ, font và công cụ văn phòng"
+    },
+    {
+      "id": "utilities",
+      "name": "Tiện ích Windows",
+      "icon": "🧰",
+      "description": "Công cụ thiết yếu cho máy tính"
+    },
+    {
+      "id": "media",
+      "name": "Đa phương tiện",
+      "icon": "🎬",
+      "description": "Phát video và âm thanh"
+    },
+    {
+      "id": "developer",
+      "name": "Lập trình – Kỹ thuật",
+      "icon": "💻",
+      "description": "Công cụ dành cho kỹ thuật và phát triển"
+    },
+    {
+      "id": "fonts",
+      "name": "Font chữ",
+      "icon": "🔤",
+      "description": "Cài font TTF/OTF hoặc gói ZIP font tin cậy"
+    }
+  ],
+  "apps": [
+    {
+      "id": "google-chrome",
+      "name": "Google Chrome",
+      "category": "browser",
+      "type": "winget",
+      "packageId": "Google.Chrome",
+      "description": "Trình duyệt Google Chrome",
+      "publisher": "Google",
+      "defaultSelected": true,
+      "enabled": true,
+      "tags": [
+        "browser",
+        "web"
+      ]
+    },
+    {
+      "id": "mozilla-firefox",
+      "name": "Mozilla Firefox",
+      "category": "browser",
+      "type": "winget",
+      "packageId": "Mozilla.Firefox",
+      "description": "Trình duyệt Firefox",
+      "publisher": "Mozilla",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "browser"
+      ]
+    },
+    {
+      "id": "microsoft-edge",
+      "name": "Microsoft Edge",
+      "category": "browser",
+      "type": "winget",
+      "packageId": "Microsoft.Edge",
+      "description": "Trình duyệt Microsoft Edge",
+      "publisher": "Microsoft",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "browser"
+      ]
+    },
+    {
+      "id": "zalo",
+      "name": "Zalo PC",
+      "category": "communication",
+      "type": "winget",
+      "packageId": "VNGCorp.Zalo",
+      "description": "Ứng dụng nhắn tin và gọi điện Zalo",
+      "publisher": "VNG",
+      "defaultSelected": true,
+      "enabled": true,
+      "tags": [
+        "chat",
+        "vietnam"
+      ]
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram Desktop",
+      "category": "communication",
+      "type": "winget",
+      "packageId": "Telegram.TelegramDesktop",
+      "description": "Nhắn tin đa nền tảng",
+      "publisher": "Telegram",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "chat"
+      ]
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom Workplace",
+      "category": "communication",
+      "type": "winget",
+      "packageId": "Zoom.Zoom",
+      "description": "Họp trực tuyến",
+      "publisher": "Zoom",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "meeting"
+      ]
+    },
+    {
+      "id": "unikey",
+      "name": "UniKey",
+      "category": "vietnamese",
+      "type": "winget",
+      "packageId": "UniKey.UniKey",
+      "description": "Bộ gõ tiếng Việt",
+      "publisher": "UniKey",
+      "defaultSelected": true,
+      "enabled": true,
+      "tags": [
+        "vietnamese",
+        "input"
+      ]
+    },
+    {
+      "id": "libreoffice",
+      "name": "LibreOffice",
+      "category": "vietnamese",
+      "type": "winget",
+      "packageId": "TheDocumentFoundation.LibreOffice",
+      "description": "Bộ ứng dụng văn phòng miễn phí",
+      "publisher": "The Document Foundation",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "office"
+      ]
+    },
+    {
+      "id": "7zip",
+      "name": "7-Zip",
+      "category": "utilities",
+      "type": "winget",
+      "packageId": "7zip.7zip",
+      "description": "Nén và giải nén file",
+      "publisher": "7-Zip",
+      "defaultSelected": true,
+      "enabled": true,
+      "tags": [
+        "archive"
+      ]
+    },
+    {
+      "id": "powertoys",
+      "name": "Microsoft PowerToys",
+      "category": "utilities",
+      "type": "winget",
+      "packageId": "Microsoft.PowerToys",
+      "description": "Bộ tiện ích nâng cao cho Windows",
+      "publisher": "Microsoft",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "windows"
+      ]
+    },
+    {
+      "id": "everything",
+      "name": "Everything",
+      "category": "utilities",
+      "type": "winget",
+      "packageId": "voidtools.Everything",
+      "description": "Tìm kiếm file cực nhanh",
+      "publisher": "voidtools",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "search"
+      ]
+    },
+    {
+      "id": "vlc",
+      "name": "VLC Media Player",
+      "category": "media",
+      "type": "winget",
+      "packageId": "VideoLAN.VLC",
+      "description": "Trình phát video và âm thanh",
+      "publisher": "VideoLAN",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "video",
+        "audio"
+      ]
+    },
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "category": "developer",
+      "type": "winget",
+      "packageId": "Microsoft.VisualStudioCode",
+      "description": "Trình soạn thảo mã nguồn",
+      "publisher": "Microsoft",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "code"
+      ]
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "category": "developer",
+      "type": "winget",
+      "packageId": "Git.Git",
+      "description": "Quản lý phiên bản mã nguồn",
+      "publisher": "Git",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "code"
+      ]
+    },
+    {
+      "id": "nodejs-lts",
+      "name": "Node.js LTS",
+      "category": "developer",
+      "type": "winget",
+      "packageId": "OpenJS.NodeJS.LTS",
+      "description": "Môi trường chạy JavaScript",
+      "publisher": "OpenJS Foundation",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "runtime"
+      ]
+    },
+    {
+      "id": "noto-sans-font",
+      "name": "Noto Sans – Font hỗ trợ tiếng Việt",
+      "category": "fonts",
+      "type": "font",
+      "description": "Font mã nguồn mở hỗ trợ tiếng Việt; tải file TTF trực tiếp từ Google Fonts.",
+      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "font",
+        "vietnamese",
+        "ofl"
+      ],
+      "publisher": "Google Fonts",
+      "license": "SIL Open Font License 1.1"
+    }
+  ]
+}
