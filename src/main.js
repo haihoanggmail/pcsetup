@@ -1,6 +1,7 @@
 import './style.css';
 import { showToast } from './components/toast.js';
 import { createProgressPanel } from './components/progressBar.js';
+import { InstallHistoryStore, createAnalyticsDashboard } from './components/analyticsDashboard.js';
 import { FontManager, createFontStepPanel } from './modules/fontManager.js';
 import { FontRepo } from './config/fontRepo.js';
 
@@ -56,6 +57,7 @@ $('#app').innerHTML = `
     <div id="fontStepHost"></div>
     <section class="selection-bar"><div class="selection-info"><div class="selection-count"><b id="selectedCount">0</b><span>đã chọn</span></div><div><strong id="selectedNames">Chưa chọn ứng dụng nào</strong><small id="selectionSubNote">Tải 1 file HACHIHI-Setup.cmd, nhấn đúp để cài tuần tự trên Windows.</small></div></div><div class="selection-actions"><button class="btn btn-ghost" id="clearBtn">Bỏ chọn</button><button class="btn btn-primary" id="downloadBtn">Tải bộ cài (.cmd) <span>↓</span></button></div></section>
     <div id="progressHost"></div>
+    <div id="dashboardHost"></div>
     <section class="howto"><div><span class="step-no">01</span><b>Chọn ứng dụng</b><small>Nhấn vào thẻ phần mềm cần cài</small></div><span class="step-arrow">→</span><div><span class="step-no">02</span><b>Cài Font tiếng Việt</b><small>Bật bộ font chuẩn Windows</small></div><span class="step-arrow">→</span><div><span class="step-no">03</span><b>Tải 1 file .cmd</b><small>Nhấn Tải bộ cài để tải ngay</small></div><span class="step-arrow">→</span><div><span class="step-no">04</span><b>Nhấn đúp để chạy</b><small>Mở file vừa tải, không cần PowerShell</small></div></section>
     <footer><span>© HACHIHI PC Setup · V1.0</span><span>Chỉ cài phần mềm từ nguồn bạn tin cậy.</span></footer>
   </main>
@@ -260,6 +262,28 @@ const progressPanel = createProgressPanel($('#progressHost'), {
   onLoadSummary: (file) => loadSummaryJsonFile(file)
 });
 
+const analyticsDashboard = createAnalyticsDashboard($('#dashboardHost'), {
+  onClearHistory: () => {
+    showToast({ type: 'info', title: 'Đã xóa thống kê cục bộ', duration: 2500 });
+  },
+  onSelectTopApps: (ids) => {
+    if (!state.catalog) return;
+    const validIds = new Set(state.catalog.apps.filter((a) => a.enabled).map((a) => a.id));
+    let added = 0;
+    for (const id of ids) {
+      if (validIds.has(id)) {
+        state.selected.add(id);
+        added++;
+      }
+    }
+    FontManager.setStoredEnabled(FontManager.getStatus(state.selected, state.catalog, state.fontRepo).hasAnyFont);
+    renderCategories();
+    renderApps();
+    renderSelection();
+    showToast({ type: 'success', title: `Đã chọn ${added} ứng dụng hay dùng nhất`, duration: 2800 });
+  }
+});
+
 function saveLog(action, detail) {
   state.logs.unshift({ time: new Date().toLocaleString('vi-VN'), action, detail });
   state.logs = state.logs.slice(0, 30);
@@ -382,6 +406,12 @@ async function pollLiveRunnerOnce(manualCheck = false) {
       progressPanel.render(queueState);
       if (!completedNotified) {
         completedNotified = true;
+        InstallHistoryStore.recordSession({
+          sessionId: payload.sessionId || queueState.sessionId || `live-${Date.now()}`,
+          source: 'live',
+          apps: queueState.apps
+        });
+        analyticsDashboard.render();
         notifyQueueFinished(queueState.apps, 'Runner Windows đã hoàn tất');
       }
     }
@@ -464,6 +494,12 @@ async function runDemoQueue(includeError = false) {
   queueState.isActive = false;
   queueState.currentName = '';
   progressPanel.render(queueState);
+  InstallHistoryStore.recordSession({
+    sessionId: `demo-${token}-${Date.now()}`,
+    source: 'demo',
+    apps: queueState.apps
+  });
+  analyticsDashboard.render();
   notifyQueueFinished(queueState.apps, 'Hoàn tất chạy thử tiến trình');
 }
 
@@ -477,14 +513,26 @@ async function loadSummaryJsonFile(file) {
     queueState.mode = 'summary';
     queueState.isActive = false;
     queueState.currentName = '';
-    queueState.apps = data.results.map((r) => ({
-      id: r.id || r.name,
-      name: r.name || r.id,
-      sub: 'Từ file nhật ký',
-      status: String(r.status || 'failed').toLowerCase(),
-      message: r.message || ''
-    }));
+    const catalogById = new Map((state.catalog?.apps || []).map((a) => [a.id, a]));
+    queueState.apps = data.results.map((r) => {
+      const catItem = catalogById.get(r.id);
+      return {
+        id: r.id || r.name,
+        name: r.name || r.id,
+        type: catItem?.type || 'winget',
+        sub: 'Từ file nhật ký',
+        status: String(r.status || 'failed').toLowerCase(),
+        message: r.message || ''
+      };
+    });
     progressPanel.render(queueState);
+    InstallHistoryStore.recordSession({
+      sessionId: `summary-${data.startedAt || file.name}`,
+      timestamp: data.finishedAt || undefined,
+      source: 'summary',
+      apps: queueState.apps
+    });
+    analyticsDashboard.render();
     notifyQueueFinished(queueState.apps, `Đã nạp nhật ký: ${file.name}`);
   } catch (e) {
     showToast({ type: 'error', title: 'Không đọc được file nhật ký', message: e.message });
@@ -916,6 +964,13 @@ async function triggerOneClickDownload() {
       message: 'Đang chờ mở file .cmd trên Windows'
     }));
     progressPanel.render(queueState);
+    InstallHistoryStore.recordSession({
+      sessionId: data.sessionId,
+      timestamp: data.generatedAt,
+      source: 'cmd',
+      apps: data.apps.map((a) => ({ ...a, status: 'queued' }))
+    });
+    analyticsDashboard.render();
     startLivePolling(false);
 
     showToast({
@@ -1078,6 +1133,7 @@ function setSearchQuery(value, sourceInput = null) {
 
 applyTheme(savedTheme);
 updateViewButtons();
+analyticsDashboard.render();
 document.querySelectorAll('[data-view-mode]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const mode = btn.dataset.viewMode;
