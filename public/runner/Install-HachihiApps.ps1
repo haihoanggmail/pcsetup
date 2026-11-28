@@ -1,14 +1,45 @@
 [CmdletBinding()]
-param([string]$SelectionPath = (Join-Path $PSScriptRoot 'selection.json'))
+param(
+    [string]$SelectionPath = (Join-Path $PSScriptRoot 'selection.json'),
+    [string]$LogRoot = ''
+)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# __HACHIHI_EMBEDDED_SELECTION__
 
-function Write-Log {
+try {
+    [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+    [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
+} catch {}
+
+function Write-LogFile {
     param([string]$Message, [string]$Level = 'INFO')
-    $line = "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] [$Level] $Message"
-    Write-Host $line
-    if ($script:LogPath) { Add-Content -LiteralPath $script:LogPath -Value $line -Encoding UTF8 }
+    if ($script:LogPath) {
+        $line = "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] [$Level] $Message"
+        Add-Content -LiteralPath $script:LogPath -Value $line -Encoding UTF8
+    }
 }
+
+function Show-Banner {
+    try { Clear-Host } catch {}
+    $logoLines = @'
+  _   _              _     _ _     _                    
+ | | | | __ _   ___ | |__ (_) |__ (_)     __   __ _ __  
+ | |_| |/ _` | / __|| '_ \| | '_ \| |     \ \ / /| '_ \ 
+ |  _  | (_| || (__ | | | | | | | | |  _   \ V / | | | |
+ |_| |_|\__,_| \___||_| |_|_|_| |_|_| (_)   \_/  |_| |_|
+'@ -split "`r?`n"
+
+    Write-Host ''
+    foreach ($l in $logoLines) {
+        Write-Host $l -ForegroundColor Cyan
+    }
+    Write-Host '  +------------------------------------------------------+' -ForegroundColor DarkCyan
+    Write-Host '  |  PC SETUP AUTO-INSTALLER  *  WinGet & Fonts Toolkit  |' -ForegroundColor Gray
+    Write-Host '  +------------------------------------------------------+' -ForegroundColor DarkCyan
+    Write-Host ''
+}
+
 function Get-SafeFileName([string]$Name) {
     return ($Name -replace '[^a-zA-Z0-9._-]', '_')
 }
@@ -26,7 +57,8 @@ function Install-FontPackage {
         $leaf = [IO.Path]::GetFileName($uri.AbsolutePath)
         if ([string]::IsNullOrWhiteSpace($leaf)) { $leaf = 'font-download.bin' }
         $download = Join-Path $work (Get-SafeFileName $leaf)
-        Write-Log "Đang tải font: $($App.name)"
+        Write-Host '     -> Đang tải gói font...' -ForegroundColor DarkGray
+        Write-LogFile "Đang tải font: $($App.name)"
         Invoke-WebRequest -Uri $uri.AbsoluteUri -OutFile $download -UseBasicParsing
         if ($App.sha256) {
             $actual = Get-Sha256 $download
@@ -60,85 +92,129 @@ function Install-FontPackage {
             $displayName = [IO.Path]::GetFileNameWithoutExtension($fontName) + ' (TrueType)'
             if ([IO.Path]::GetExtension($fontName).ToLowerInvariant() -eq '.otf') { $displayName = [IO.Path]::GetFileNameWithoutExtension($fontName) + ' (OpenType)' }
             New-ItemProperty -Path $regPath -Name $displayName -Value $fontName -PropertyType String -Force | Out-Null
-            Write-Log "Đã cài font: $fontName"
+            Write-LogFile "Đã cài font: $fontName"
         }
-        return "Đã cài $($fontFiles.Count) font file(s). Font được cài cho tài khoản Windows hiện tại; có thể cần đóng/mở lại ứng dụng để font xuất hiện."
+        return "Đã cài $($fontFiles.Count) file font vào tài khoản Windows hiện tại."
     } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-Write-Host ''
-Write-Host '====================================================' -ForegroundColor Cyan
-Write-Host '             HACHIHI PC SETUP - RUNNER' -ForegroundColor Cyan
-Write-Host '====================================================' -ForegroundColor Cyan
+Show-Banner
 
-if (-not (Test-Path -LiteralPath $SelectionPath)) {
-    Write-Host "Không tìm thấy selection.json: $SelectionPath" -ForegroundColor Red
-    Write-Host 'Hãy đặt selection.json cùng thư mục với Install-HachihiApps.ps1.'
-    Read-Host 'Nhấn Enter để thoát' | Out-Null
-    exit 2
+try {
+    if ($EmbeddedSelectionBase64) {
+        $selectionJson = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($EmbeddedSelectionBase64))
+        $selection = $selectionJson | ConvertFrom-Json
+        if (-not $LogRoot) { $LogRoot = $PSScriptRoot }
+    } else {
+        if (-not (Test-Path -LiteralPath $SelectionPath)) {
+            Write-Host "  [LOI] Không tìm thấy selection.json: $SelectionPath" -ForegroundColor Red
+            Write-Host '  Hãy đặt selection.json cùng thư mục với Install-HachihiApps.ps1.' -ForegroundColor Gray
+            Write-Host ''
+            Read-Host '  Nhấn Enter để thoát' | Out-Null
+            exit 2
+        }
+        $selection = Get-Content -LiteralPath $SelectionPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (-not $LogRoot) { $LogRoot = Split-Path -Parent (Resolve-Path -LiteralPath $SelectionPath).Path }
+    }
+    if ($selection.schemaVersion -ne 1 -or -not $selection.apps) { throw 'selection.json không đúng schemaVersion 1 hoặc không có apps.' }
+} catch {
+    Write-Host "  [LOI] Không đọc được danh sách ứng dụng: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host ''
+    Read-Host '  Nhấn Enter để thoát' | Out-Null
+    exit 4
 }
 
-$root = Split-Path -Parent (Resolve-Path -LiteralPath $SelectionPath).Path
-$logDir = Join-Path $root 'logs'
-New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+$logDir = Join-Path $LogRoot 'logs'
+try {
+    New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+} catch {
+    $logDir = Join-Path $env:LOCALAPPDATA 'HACHIHI-Setup\logs'
+    New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+}
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $script:LogPath = Join-Path $logDir "HACHIHI-Setup-$stamp.log"
 $summaryPath = Join-Path $logDir "HACHIHI-Setup-$stamp-summary.json"
 $results = New-Object System.Collections.Generic.List[object]
 
-try {
-    $selection = Get-Content -LiteralPath $SelectionPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($selection.schemaVersion -ne 1 -or -not $selection.apps) { throw 'selection.json không đúng schemaVersion 1 hoặc không có apps.' }
-} catch {
-    Write-Host "Không đọc được selection.json: $($_.Exception.Message)" -ForegroundColor Red
-    Read-Host 'Nhấn Enter để thoát' | Out-Null
-    exit 4
-}
+Write-LogFile "Bắt đầu cài đặt. Số ứng dụng: $($selection.apps.Count)"
+Write-LogFile "Windows: $([Environment]::OSVersion.VersionString)"
+Write-LogFile 'Runner chạy dưới tài khoản Windows hiện tại; không tự nâng quyền toàn bộ tiến trình.'
 
-Write-Log "Bắt đầu cài đặt. Số ứng dụng: $($selection.apps.Count)"
-Write-Log "Windows: $([Environment]::OSVersion.VersionString)"
-Write-Log 'Runner chạy dưới tài khoản Windows hiện tại; không tự nâng quyền toàn bộ tiến trình để tránh cài ứng dụng vào nhầm hồ sơ Administrator.'
+Write-Host "  Số ứng dụng : " -NoNewline -ForegroundColor DarkGray
+Write-Host "$($selection.apps.Count)" -ForegroundColor White
+Write-Host "  Hệ điều hành: " -NoNewline -ForegroundColor DarkGray
+Write-Host "$([Environment]::OSVersion.VersionString)" -ForegroundColor Gray
+Write-Host "  Thư mục log : " -NoNewline -ForegroundColor DarkGray
+Write-Host "$logDir" -ForegroundColor DarkGray
+Write-Host ''
 
 $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
 if (($selection.apps | Where-Object { $_.type -eq 'winget' }).Count -gt 0 -and -not $winget) {
-    Write-Log 'Không tìm thấy winget. Cần cài/cập nhật App Installer từ Microsoft Store rồi chạy lại.' 'ERROR'
-    Write-Host 'Thiếu WinGet. Mở Microsoft Store, cập nhật App Installer, sau đó chạy lại Runner.' -ForegroundColor Red
-    Read-Host 'Nhấn Enter để thoát' | Out-Null
+    Write-LogFile 'Không tìm thấy winget. Cần cài/cập nhật App Installer từ Microsoft Store rồi chạy lại.' 'ERROR'
+    Write-Host '  [LOI] Thiếu WinGet. Mở Microsoft Store, cập nhật App Installer rồi chạy lại.' -ForegroundColor Red
+    Write-Host ''
+    Read-Host '  Nhấn Enter để thoát' | Out-Null
     exit 5
 }
 
 $index = 0
+$total = $selection.apps.Count
 foreach ($app in $selection.apps) {
     $index++
     $name = [string]$app.name
     if ([string]::IsNullOrWhiteSpace($name)) { $name = [string]$app.id }
-    Write-Host "`n[$index/$($selection.apps.Count)] $name" -ForegroundColor Cyan
+    $subTag = if ($app.type -eq 'winget') { [string]$app.packageId } else { 'Font' }
+
+    Write-Host "  [$index/$total] " -NoNewline -ForegroundColor Cyan
+    Write-Host "$name " -NoNewline -ForegroundColor White
+    Write-Host "($subTag)" -ForegroundColor DarkGray
+
     $status = 'Failed'; $message = ''
     try {
         if ($app.type -eq 'winget') {
             $id = [string]$app.packageId
             if ([string]::IsNullOrWhiteSpace($id) -or $id -notmatch '^[A-Za-z0-9._+-]+$') { throw 'packageId không hợp lệ.' }
-            Write-Log "Kiểm tra $name ($id)"
+            Write-LogFile "Kiểm tra $name ($id)"
+            Write-Host '     -> Đang kiểm tra trên máy...' -ForegroundColor DarkGray
             $listOutput = & winget.exe list --id $id --exact --accept-source-agreements 2>&1 | Out-String
             $installedMatch = $listOutput -match ('(?im)(^|\s)' + [regex]::Escape($id) + '(\s|$)')
             if ($installedMatch) {
-                $status = 'Skipped'; $message = 'Có vẻ ứng dụng đã được cài. Bỏ qua.'
-                Write-Log "${name}: đã có trên máy, bỏ qua."
+                $status = 'Skipped'; $message = 'Đã được cài sẵn trên máy'
+                Write-LogFile "${name}: đã có trên máy, bỏ qua."
             } else {
-                Write-Log "Đang cài $name bằng WinGet..."
+                Write-Host '     -> Đang tải và cài đặt (WinGet)...' -ForegroundColor DarkGray
+                Write-LogFile "Đang cài $name bằng WinGet..."
                 $installOutput = & winget.exe install --id $id --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1
                 $exitCode = $LASTEXITCODE
-                foreach ($line in $installOutput) { if ($line) { Write-Log ([string]$line) } }
-                if ($exitCode -eq 0) { $status = 'Success'; $message = 'Cài đặt thành công.' }
-                elseif ($exitCode -eq -1978335189) { $status = 'Skipped'; $message = 'WinGet báo ứng dụng đã được cài.' }
+                foreach ($line in $installOutput) {
+                    $txt = [string]$line
+                    if ($txt -and $txt.Trim().Length -gt 1) { Write-LogFile $txt }
+                }
+                if ($exitCode -eq 0) { $status = 'Success'; $message = 'Cài đặt thành công' }
+                elseif ($exitCode -eq -1978335189) { $status = 'Skipped'; $message = 'Đã được cài sẵn trên máy' }
                 else { throw "WinGet kết thúc với mã lỗi $exitCode." }
             }
         } elseif ($app.type -eq 'font') {
             $message = Install-FontPackage -App $app
             $status = 'Success'
         } else { throw "Loại cài đặt chưa hỗ trợ: $($app.type)" }
-    } catch { $message = $_.Exception.Message; Write-Log "$name thất bại: $message" 'ERROR' }
-    Write-Host "  $status - $message" -ForegroundColor $(if($status -eq 'Success'){'Green'}elseif($status -eq 'Skipped'){'Yellow'}else{'Red'})
+    } catch {
+        $message = $_.Exception.Message
+        Write-LogFile "$name thất bại: $message" 'ERROR'
+    }
+
+    if ($status -eq 'Success') {
+        Write-Host "     [OK] " -NoNewline -ForegroundColor Green
+        Write-Host $message -ForegroundColor Green
+    } elseif ($status -eq 'Skipped') {
+        Write-Host "     [BO QUA] " -NoNewline -ForegroundColor Yellow
+        Write-Host $message -ForegroundColor DarkYellow
+    } else {
+        Write-Host "     [LOI] " -NoNewline -ForegroundColor Red
+        Write-Host $message -ForegroundColor Red
+    }
+    Write-Host ''
+
     $results.Add([pscustomobject]@{ id=$app.id; name=$name; status=$status; message=$message; finishedAt=(Get-Date).ToString('o') })
 }
 
@@ -147,11 +223,24 @@ $skipped = @($results | Where-Object status -eq 'Skipped').Count
 $failed = @($results | Where-Object status -eq 'Failed').Count
 $summary = [pscustomobject]@{ app='HACHIHI PC Setup'; version='1.0.0'; startedAt=$stamp; finishedAt=(Get-Date).ToString('o'); total=$results.Count; success=$success; skipped=$skipped; failed=$failed; results=$results }
 $summary | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $summaryPath -Encoding UTF8
-Write-Log "Hoàn tất. Thành công: $success | Bỏ qua: $skipped | Lỗi: $failed"
-Write-Host "`n====================================================" -ForegroundColor Cyan
-Write-Host "HOÀN TẤT: $success thành công | $skipped bỏ qua | $failed lỗi" -ForegroundColor $(if($failed -eq 0){'Green'}else{'Yellow'})
-Write-Host "Log: $script:LogPath"
-Write-Host "Tổng kết: $summaryPath"
-Write-Host '====================================================' -ForegroundColor Cyan
-Read-Host 'Nhấn Enter để đóng cửa sổ' | Out-Null
+Write-LogFile "Hoàn tất. Thành công: $success | Bỏ qua: $skipped | Lỗi: $failed"
+
+$boxColor = if ($failed -eq 0) { 'Green' } else { 'Yellow' }
+$summaryLine = "Thành công: $success   |   Bỏ qua: $skipped   |   Lỗi: $failed"
+$padRight = ' ' * [Math]::Max(1, 52 - $summaryLine.Length)
+Write-Host '  +------------------------------------------------------+' -ForegroundColor $boxColor
+Write-Host '  |  HOÀN TẤT CÀI ĐẶT - HACHIHI.VN                       |' -ForegroundColor White
+Write-Host '  +------------------------------------------------------+' -ForegroundColor $boxColor
+Write-Host '  |  ' -NoNewline -ForegroundColor $boxColor
+Write-Host "Thành công: $success" -NoNewline -ForegroundColor Green
+Write-Host '   |   ' -NoNewline -ForegroundColor DarkGray
+Write-Host "Bỏ qua: $skipped" -NoNewline -ForegroundColor Yellow
+Write-Host '   |   ' -NoNewline -ForegroundColor DarkGray
+Write-Host "Lỗi: $failed" -NoNewline -ForegroundColor $(if($failed -gt 0){'Red'}else{'Gray'})
+Write-Host "$padRight|" -ForegroundColor $boxColor
+Write-Host '  +------------------------------------------------------+' -ForegroundColor $boxColor
+Write-Host "  Log      : $script:LogPath" -ForegroundColor DarkGray
+Write-Host "  Tổng kết : $summaryPath" -ForegroundColor DarkGray
+Write-Host ''
+Read-Host '  Nhấn Enter để đóng cửa sổ' | Out-Null
 if ($failed -gt 0) { exit 1 } else { exit 0 }
