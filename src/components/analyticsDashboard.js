@@ -184,6 +184,70 @@ export const InstallHistoryStore = {
       maxDayTotal,
       recentSessions: sessions.slice(0, 5)
     };
+  },
+
+  toCsv(sessions = this.load()) {
+    const csvCell = (val) => {
+      let str = val === null || val === undefined ? '' : String(val);
+      if (/^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+      }
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
+
+    const headers = [
+      'Session ID',
+      'Timestamp',
+      'Date',
+      'Source',
+      'App ID',
+      'App Name',
+      'Type',
+      'Category',
+      'Status',
+      'Session Total',
+      'Session Success',
+      'Session Skipped',
+      'Session Failed',
+      'Session Queued'
+    ];
+
+    const rows = [headers.map(csvCell).join(',')];
+
+    for (const s of sessions) {
+      const sourceLabel = SOURCE_LABELS[s.source] || s.source || '';
+      const apps = Array.isArray(s.apps) && s.apps.length > 0 ? s.apps : [null];
+      for (const a of apps) {
+        rows.push(
+          [
+            s.sessionId || '',
+            s.timestamp || '',
+            s.dateKey || '',
+            sourceLabel,
+            a?.id || '',
+            a?.name || '',
+            a?.type || '',
+            a?.category || '',
+            a?.status || '',
+            s.total ?? 0,
+            s.success ?? 0,
+            s.skipped ?? 0,
+            s.failed ?? 0,
+            s.queued ?? 0
+          ]
+            .map(csvCell)
+            .join(',')
+        );
+      }
+    }
+
+    return {
+      csv: rows.join('\r\n'),
+      rowsCount: rows.length - 1
+    };
   }
 };
 
@@ -194,7 +258,7 @@ const SOURCE_LABELS = {
   cmd: 'Tạo .cmd'
 };
 
-export function createAnalyticsDashboard(container, { onClearHistory, onSelectTopApps } = {}) {
+export function createAnalyticsDashboard(container, { onClearHistory, onSelectTopApps, onExportCsv } = {}) {
   if (!container) return { render: () => {} };
 
   container.innerHTML = `
@@ -206,6 +270,7 @@ export function createAnalyticsDashboard(container, { onClearHistory, onSelectTo
         </div>
         <div class="analytics-actions">
           <button type="button" class="btn btn-soft" id="dashSelectTopBtn" title="Chọn nhanh các phần mềm hay cài nhất" hidden>★ Chọn Top hay dùng</button>
+          <button type="button" class="btn btn-soft" id="dashExportCsvBtn" title="Xuất lịch sử cài đặt ra file CSV để lưu trữ ngoài trình duyệt" hidden>⬇ Xuất CSV</button>
           <button type="button" class="btn btn-ghost" id="dashClearHistoryBtn" hidden>Xóa thống kê</button>
         </div>
       </div>
@@ -241,6 +306,7 @@ export function createAnalyticsDashboard(container, { onClearHistory, onSelectTo
 
   const refs = {
     selectTopBtn: container.querySelector('#dashSelectTopBtn'),
+    exportCsvBtn: container.querySelector('#dashExportCsvBtn'),
     clearBtn: container.querySelector('#dashClearHistoryBtn'),
     kpiGrid: container.querySelector('#dashKpiGrid'),
     trendChart: container.querySelector('#dashTrendChart'),
@@ -255,6 +321,23 @@ export function createAnalyticsDashboard(container, { onClearHistory, onSelectTo
     if (latestTopIds.length) onSelectTopApps?.(latestTopIds);
   });
 
+  refs.exportCsvBtn.addEventListener('click', () => {
+    const sessions = InstallHistoryStore.load();
+    if (!sessions.length) return;
+    const { csv, rowsCount } = InstallHistoryStore.toCsv(sessions);
+    const filename = `hachihi-install-history-${toLocalDateKey()}.csv`;
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    onExportCsv?.({ filename, rowsCount, sessionsCount: sessions.length });
+  });
+
   refs.clearBtn.addEventListener('click', () => {
     InstallHistoryStore.clear();
     onClearHistory?.();
@@ -266,6 +349,7 @@ export function createAnalyticsDashboard(container, { onClearHistory, onSelectTo
     latestTopIds = metrics.topApps.slice(0, 5).map((a) => a.id);
 
     refs.clearBtn.hidden = metrics.totalSessions === 0;
+    refs.exportCsvBtn.hidden = metrics.totalSessions === 0;
     refs.selectTopBtn.hidden = latestTopIds.length === 0;
 
     const rateDisplay =

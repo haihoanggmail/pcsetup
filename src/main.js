@@ -266,6 +266,14 @@ const analyticsDashboard = createAnalyticsDashboard($('#dashboardHost'), {
   onClearHistory: () => {
     showToast({ type: 'info', title: 'Đã xóa thống kê cục bộ', duration: 2500 });
   },
+  onExportCsv: ({ filename, rowsCount, sessionsCount }) => {
+    showToast({
+      type: 'success',
+      title: `Đã xuất ${filename}`,
+      message: `${sessionsCount} phiên · ${rowsCount} dòng lịch sử cài đặt.`,
+      duration: 3400
+    });
+  },
   onSelectTopApps: (ids) => {
     if (!state.catalog) return;
     const validIds = new Set(state.catalog.apps.filter((a) => a.enabled).map((a) => a.id));
