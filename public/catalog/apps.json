@@ -1,7 +1,10 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "1.0.0",
-  "updatedAt": "2026-11-28",
+  "catalog_schema": 2,
+  "release_version": "2.1.0",
+  "runner_min_version": "2.1.0",
+  "catalogVersion": "2.1.0",
+  "updatedAt": "2026-12-03",
   "categories": [
     {
       "id": "browser",
@@ -22,6 +25,12 @@
       "description": "Bộ gõ, font và công cụ văn phòng"
     },
     {
+      "id": "cloud",
+      "name": "Chia sẻ file – Đám mây",
+      "icon": "☁️",
+      "description": "Đồng bộ dữ liệu đám mây"
+    },
+    {
       "id": "utilities",
       "name": "Tiện ích Windows",
       "icon": "🧰",
@@ -32,6 +41,12 @@
       "name": "Đa phương tiện",
       "icon": "🎬",
       "description": "Phát video và âm thanh"
+    },
+    {
+      "id": "runtime",
+      "name": "Runtime Windows (.NET / VC++)",
+      "icon": "⚙️",
+      "description": "Thư viện nền tảng .NET Framework và Visual C++"
     },
     {
       "id": "developer",
@@ -52,7 +67,20 @@
       "name": "Google Chrome",
       "category": "browser",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "Google.Chrome",
+      "license": "Free",
+      "sizeMb": 112,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "msi-installer",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Trình duyệt Google Chrome",
       "publisher": "Google",
       "defaultSelected": true,
@@ -68,7 +96,20 @@
       "name": "Mozilla Firefox",
       "category": "browser",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "Mozilla.Firefox",
+      "license": "Open Source",
+      "sizeMb": 64,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Trình duyệt Firefox",
       "publisher": "Mozilla",
       "defaultSelected": false,
@@ -82,7 +123,20 @@
       "name": "Microsoft Edge",
       "category": "browser",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "Microsoft.Edge",
+      "license": "Free",
+      "sizeMb": 165,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Trình duyệt Microsoft Edge",
       "publisher": "Microsoft",
       "defaultSelected": false,
@@ -96,7 +150,19 @@
       "name": "Zalo PC",
       "category": "communication",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "VNGCorp.Zalo",
+      "license": "Free",
+      "sizeMb": 115,
+      "architectures": [
+        "x64",
+        "x86"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Ứng dụng nhắn tin và gọi điện Zalo",
       "publisher": "VNG",
       "defaultSelected": true,
@@ -112,7 +178,19 @@
       "name": "Telegram Desktop",
       "category": "communication",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "Telegram.TelegramDesktop",
+      "license": "Open Source",
+      "sizeMb": 48,
+      "architectures": [
+        "x64",
+        "x86"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Nhắn tin đa nền tảng",
       "publisher": "Telegram",
       "defaultSelected": false,
@@ -126,7 +204,20 @@
       "name": "Zoom Workplace",
       "category": "communication",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "Zoom.Zoom",
+      "license": "Freemium",
+      "sizeMb": 78,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "msi-installer",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Họp trực tuyến",
       "publisher": "Zoom",
       "defaultSelected": false,
@@ -136,11 +227,83 @@
       ]
     },
     {
+      "id": "slack",
+      "name": "Slack",
+      "category": "communication",
+      "type": "winget",
+      "install_method": "winget",
+      "packageId": "SlackTechnologies.Slack",
+      "license": "Freemium",
+      "sizeMb": 92,
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Nhắn tin nhóm, cộng tác",
+      "publisher": "Slack Technologies",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "chat",
+        "team",
+        "collaboration"
+      ]
+    },
+    {
       "id": "unikey",
       "name": "UniKey",
       "category": "vietnamese",
-      "type": "winget",
-      "packageId": "UniKey.UniKey",
+      "type": "multi_source_download",
+      "install_method": "multi_source_download",
+      "version": "4.6.230919",
+      "file_name": "Unikey.zip",
+      "file_type": "zip",
+      "artifact": {
+        "path": "/assets/Unikey.zip",
+        "type": "zip",
+        "expected_files": [
+          "UniKeyNT.exe"
+        ]
+      },
+      "sources": [
+        {
+          "type": "website",
+          "path": "/assets/Unikey.zip",
+          "priority": 1
+        },
+        {
+          "type": "github",
+          "path": "/assets/Unikey.zip",
+          "priority": 2
+        },
+        {
+          "type": "google_drive",
+          "path": "/assets/Unikey.zip",
+          "priority": 3
+        }
+      ],
+      "install_path": "%LOCALAPPDATA%\\HACHIHI\\Apps\\UniKey",
+      "executable": "UniKeyNT.exe",
+      "create_desktop_shortcut": true,
+      "shortcut_name": "UniKey",
+      "launch_after_install": true,
+      "auto_update": false,
+      "license": "Free",
+      "sizeMb": 0.7,
+      "architectures": [
+        "x64",
+        "x86"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "portable",
+      "requiresAdmin": false,
+      "requiresReboot": false,
       "description": "Bộ gõ tiếng Việt",
       "publisher": "UniKey",
       "defaultSelected": true,
@@ -152,11 +315,42 @@
       ]
     },
     {
+      "id": "basic-fonts-toggle",
+      "name": "Font cơ bản",
+      "category": "vietnamese",
+      "type": "font-group",
+      "license": "Free",
+      "description": "Chọn bộ font tiếng Việt cài kèm (ABC, VNI, Thiết kế, Thư pháp).",
+      "publisher": "HACHIHI Fonts",
+      "defaultSelected": true,
+      "recommended": true,
+      "enabled": true,
+      "tags": [
+        "vietnamese",
+        "office",
+        "font",
+        "abc",
+        "vni"
+      ]
+    },
+    {
       "id": "libreoffice",
       "name": "LibreOffice",
       "category": "vietnamese",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "TheDocumentFoundation.LibreOffice",
+      "license": "Open Source",
+      "sizeMb": 355,
+      "architectures": [
+        "x64",
+        "x86"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "msi-installer",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Bộ ứng dụng văn phòng miễn phí",
       "publisher": "The Document Foundation",
       "defaultSelected": false,
@@ -166,11 +360,109 @@
       ]
     },
     {
+      "id": "onlyoffice",
+      "name": "OnlyOffice",
+      "category": "vietnamese",
+      "type": "winget",
+      "install_method": "winget",
+      "packageId": "ONLYOFFICE.DesktopEditors",
+      "license": "Open Source",
+      "sizeMb": 285,
+      "architectures": [
+        "x64",
+        "x86"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "msi-installer",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Bộ ứng dụng văn phòng",
+      "publisher": "ONLYOFFICE",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "office",
+        "pdf",
+        "document"
+      ]
+    },
+    {
+      "id": "google-drive",
+      "name": "Google Drive for Desktop",
+      "category": "cloud",
+      "type": "winget",
+      "install_method": "winget",
+      "packageId": "Google.GoogleDrive",
+      "license": "Free",
+      "sizeMb": 310,
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "msi-installer",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Đồng bộ Google Drive",
+      "publisher": "Google",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "cloud",
+        "drive",
+        "sync"
+      ]
+    },
+    {
+      "id": "onedrive",
+      "name": "Microsoft OneDrive",
+      "category": "cloud",
+      "type": "winget",
+      "install_method": "winget",
+      "packageId": "Microsoft.OneDrive",
+      "license": "Freemium",
+      "sizeMb": 110,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Đồng bộ OneDrive",
+      "publisher": "Microsoft",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "cloud",
+        "onedrive",
+        "sync"
+      ]
+    },
+    {
       "id": "7zip",
       "name": "7-Zip",
       "category": "utilities",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "7zip.7zip",
+      "license": "Open Source",
+      "sizeMb": 1.6,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "msi-installer",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Nén và giải nén file",
       "publisher": "7-Zip",
       "defaultSelected": true,
@@ -185,7 +477,19 @@
       "name": "Microsoft PowerToys",
       "category": "utilities",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "Microsoft.PowerToys",
+      "license": "Open Source",
+      "sizeMb": 245,
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "parallelPolicy": "serial",
+      "dependsOn": [],
+      "resourceGroup": "system-runtime",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Bộ tiện ích nâng cao cho Windows",
       "publisher": "Microsoft",
       "defaultSelected": false,
@@ -199,7 +503,20 @@
       "name": "Everything",
       "category": "utilities",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "voidtools.Everything",
+      "license": "Free",
+      "sizeMb": 1.8,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Tìm kiếm file cực nhanh",
       "publisher": "voidtools",
       "defaultSelected": false,
@@ -209,11 +526,52 @@
       ]
     },
     {
+      "id": "rustdesk",
+      "name": "RustDesk",
+      "category": "utilities",
+      "type": "winget",
+      "install_method": "winget",
+      "packageId": "RustDesk.RustDesk",
+      "license": "Open Source",
+      "sizeMb": 22,
+      "architectures": [
+        "x64",
+        "x86"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Điều khiển máy tính từ xa mã nguồn mở",
+      "publisher": "RustDesk",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "remote",
+        "support",
+        "vpn"
+      ]
+    },
+    {
       "id": "vlc",
       "name": "VLC Media Player",
       "category": "media",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "VideoLAN.VLC",
+      "license": "Open Source",
+      "sizeMb": 42,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Trình phát video và âm thanh",
       "publisher": "VideoLAN",
       "defaultSelected": false,
@@ -225,11 +583,108 @@
       ]
     },
     {
+      "id": "dotnetfx48",
+      "name": ".NET Framework 4.8",
+      "category": "runtime",
+      "type": "winget",
+      "install_method": "winget",
+      "packageId": "Microsoft.DotNet.Framework.DeveloperPack_4.8",
+      "license": "Free",
+      "sizeMb": 112,
+      "architectures": [
+        "x64",
+        "x86"
+      ],
+      "parallelPolicy": "serial",
+      "dependsOn": [],
+      "resourceGroup": "system-runtime",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Runtime Windows",
+      "publisher": "Microsoft",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "runtime",
+        "dotnet",
+        "framework"
+      ]
+    },
+    {
+      "id": "dotnetfx35",
+      "name": ".NET Framework 3.5",
+      "category": "runtime",
+      "type": "windows_feature",
+      "install_method": "windows_feature",
+      "featureName": "NetFx3",
+      "license": "Free",
+      "sizeMb": 68,
+      "architectures": [
+        "x64",
+        "x86"
+      ],
+      "parallelPolicy": "serial",
+      "dependsOn": [],
+      "resourceGroup": "windows-feature",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Runtime Windows (bật tính năng NetFx3 qua DISM)",
+      "publisher": "Microsoft",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "runtime",
+        "dotnet",
+        "netfx3",
+        "windows-feature"
+      ]
+    },
+    {
+      "id": "vcredist-x64",
+      "name": "VC++ Redistributable x64 2015+",
+      "category": "runtime",
+      "type": "winget",
+      "install_method": "winget",
+      "packageId": "Microsoft.VCRedist.2015+.x64",
+      "license": "Free",
+      "sizeMb": 25,
+      "architectures": [
+        "x64"
+      ],
+      "parallelPolicy": "serial",
+      "dependsOn": [],
+      "resourceGroup": "system-runtime",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Runtime ứng dụng 64-bit",
+      "publisher": "Microsoft",
+      "defaultSelected": false,
+      "recommended": true,
+      "enabled": true,
+      "tags": [
+        "runtime",
+        "vcredist",
+        "c++"
+      ]
+    },
+    {
       "id": "vscode",
       "name": "Visual Studio Code",
       "category": "developer",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "Microsoft.VisualStudioCode",
+      "license": "Open Source",
+      "sizeMb": 98,
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Trình soạn thảo mã nguồn",
       "publisher": "Microsoft",
       "defaultSelected": false,
@@ -244,7 +699,19 @@
       "name": "Git",
       "category": "developer",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "Git.Git",
+      "license": "Open Source",
+      "sizeMb": 65,
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Quản lý phiên bản mã nguồn",
       "publisher": "Git",
       "defaultSelected": false,
@@ -259,7 +726,19 @@
       "name": "Node.js LTS",
       "category": "developer",
       "type": "winget",
+      "install_method": "winget",
       "packageId": "OpenJS.NodeJS.LTS",
+      "license": "Open Source",
+      "sizeMb": 31,
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "msi-installer",
+      "requiresAdmin": true,
+      "requiresReboot": false,
       "description": "Môi trường chạy JavaScript",
       "publisher": "OpenJS Foundation",
       "defaultSelected": false,
@@ -269,146 +748,247 @@
       ]
     },
     {
-      "id": "noto-sans-font",
-      "name": "Noto Sans – Font hỗ trợ tiếng Việt",
+      "id": "python3",
+      "name": "Python x64 3",
+      "category": "developer",
+      "type": "winget",
+      "install_method": "winget",
+      "packageId": "Python.Python.3.13",
+      "license": "Open Source",
+      "sizeMb": 28,
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Ngôn ngữ lập trình 64-bit",
+      "publisher": "Python Software Foundation",
+      "defaultSelected": false,
+      "enabled": true,
+      "tags": [
+        "python",
+        "code",
+        "developer"
+      ]
+    },
+    {
+      "id": "notepadpp",
+      "name": "Notepad++",
+      "category": "developer",
+      "type": "winget",
+      "install_method": "winget",
+      "packageId": "Notepad++.Notepad++",
+      "license": "Open Source",
+      "sizeMb": 4.8,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "parallel",
+      "dependsOn": [],
+      "resourceGroup": "independent",
+      "requiresAdmin": true,
+      "requiresReboot": false,
+      "description": "Trình soạn thảo mã và văn bản",
+      "publisher": "Notepad++ Team",
+      "defaultSelected": false,
+      "recommended": true,
+      "enabled": true,
+      "tags": [
+        "editor",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "abc-tcvn3-pack",
+      "name": "Bộ font ABC",
       "category": "fonts",
       "type": "font",
-      "description": "Font mã nguồn mở hỗ trợ tiếng Việt; tải file TTF trực tiếp từ Google Fonts.",
-      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf",
-      "defaultSelected": false,
+      "install_method": "font",
+      "version": "1.0.0",
+      "license": "Free",
+      "sizeMb": 2.4,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "font-install",
+      "requiresAdmin": false,
+      "requiresReboot": false,
+      "description": "Bộ font ABC / TCVN3 (.VnTime, .VnArial, .VnTimeH…).",
+      "downloadUrl": "/fonts/abc-tcvn3.zip",
+      "artifact": {
+        "path": "/fonts/abc-tcvn3.zip",
+        "type": "zip"
+      },
+      "sources": [
+        {
+          "type": "website",
+          "path": "/fonts/abc-tcvn3.zip",
+          "priority": 1
+        },
+        {
+          "type": "github",
+          "path": "/fonts/abc-tcvn3.zip",
+          "priority": 2
+        },
+        {
+          "type": "google_drive",
+          "path": "/fonts/abc-tcvn3.zip",
+          "priority": 3
+        }
+      ],
+      "defaultSelected": true,
       "recommended": true,
       "enabled": true,
       "tags": [
         "font",
         "vietnamese",
-        "ofl"
+        "abc",
+        "tcvn3"
       ],
-      "publisher": "Google Fonts",
-      "license": "SIL Open Font License 1.1"
+      "publisher": "TCVN3 (ABC)"
     },
     {
-      "id": "noto-serif-font",
-      "name": "Noto Serif – Font có chân tiếng Việt",
+      "id": "vni-fonts-pack",
+      "name": "Bộ font VNI",
       "category": "fonts",
       "type": "font",
-      "description": "Font có chân chuẩn văn bản, thay thế tốt Times New Roman; hỗ trợ đầy đủ dấu tiếng Việt.",
-      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/NotoSerif%5Bwdth%2Cwght%5D.ttf",
-      "defaultSelected": false,
+      "install_method": "font",
+      "version": "1.0.0",
+      "license": "Free",
+      "sizeMb": 8.6,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "font-install",
+      "requiresAdmin": false,
+      "requiresReboot": false,
+      "description": "Bộ font VNI (VNI-Times, VNI-Helve, VNI-Aptima…).",
+      "downloadUrl": "/fonts/vni-fonts.zip",
+      "artifact": {
+        "path": "/fonts/vni-fonts.zip",
+        "type": "zip"
+      },
+      "sources": [
+        {
+          "type": "website",
+          "path": "/fonts/vni-fonts.zip",
+          "priority": 1
+        },
+        {
+          "type": "github",
+          "path": "/fonts/vni-fonts.zip",
+          "priority": 2
+        },
+        {
+          "type": "google_drive",
+          "path": "/fonts/vni-fonts.zip",
+          "priority": 3
+        }
+      ],
+      "defaultSelected": true,
       "recommended": true,
       "enabled": true,
       "tags": [
         "font",
         "vietnamese",
-        "serif",
-        "office"
+        "vni"
       ],
-      "publisher": "Google Fonts",
-      "license": "SIL Open Font License 1.1"
+      "publisher": "VNI-Windows"
     },
     {
-      "id": "roboto-font",
-      "name": "Roboto – Font phổ biến tiếng Việt",
+      "id": "design-basic-fonts-pack",
+      "name": "Bộ font thiết kế cơ bản",
       "category": "fonts",
       "type": "font",
-      "description": "Font hiện đại của Google, hiển thị rõ nét tiếng Việt cho văn phòng và thiết kế.",
-      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf",
-      "defaultSelected": false,
-      "recommended": true,
-      "enabled": true,
-      "tags": [
-        "font",
-        "vietnamese",
-        "sans-serif"
+      "install_method": "font",
+      "version": "1.0.0",
+      "license": "Open Source",
+      "sizeMb": 4.2,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
       ],
-      "publisher": "Google Fonts",
-      "license": "SIL Open Font License 1.1"
-    },
-    {
-      "id": "inter-font",
-      "name": "Inter – Font giao diện tiếng Việt",
-      "category": "fonts",
-      "type": "font",
-      "description": "Font tối ưu cho màn hình và UI, đầy đủ bộ dấu tiếng Việt.",
-      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
-      "defaultSelected": false,
-      "enabled": true,
-      "tags": [
-        "font",
-        "vietnamese",
-        "ui"
-      ],
-      "publisher": "Google Fonts",
-      "license": "SIL Open Font License 1.1"
-    },
-    {
-      "id": "be-vietnam-pro-font",
-      "name": "Be Vietnam Pro – Font Việt hóa chuẩn",
-      "category": "fonts",
-      "type": "font",
-      "description": "Font được thiết kế riêng cho tiếng Việt, cân đối dấu thanh cực đẹp.",
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "font-install",
+      "requiresAdmin": false,
+      "requiresReboot": false,
+      "description": "Be Vietnam Pro, Montserrat, Roboto, Inter, Open Sans, Playfair Display.",
       "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/BeVietnamPro-Regular.ttf",
+      "downloadUrls": [
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/BeVietnamPro-Regular.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/BeVietnamPro-Bold.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OpenSans%5Bwdth%2Cwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
+      ],
       "defaultSelected": false,
-      "recommended": true,
+      "recommended": false,
       "enabled": true,
       "tags": [
         "font",
         "vietnamese",
-        "design"
+        "design",
+        "unicode"
       ],
-      "publisher": "Google Fonts",
-      "license": "SIL Open Font License 1.1"
+      "publisher": "Google Fonts"
     },
     {
-      "id": "open-sans-font",
-      "name": "Open Sans – Font văn phòng tiếng Việt",
+      "id": "calligraphy-fonts-pack",
+      "name": "Bộ font thư pháp",
       "category": "fonts",
       "type": "font",
-      "description": "Font chữ dễ đọc cho báo cáo, slide thuyết trình và tài liệu tiếng Việt.",
-      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OpenSans%5Bwdth%2Cwght%5D.ttf",
+      "install_method": "font",
+      "version": "1.0.0",
+      "license": "Open Source",
+      "sizeMb": 1.8,
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "parallelPolicy": "auto",
+      "dependsOn": [],
+      "resourceGroup": "font-install",
+      "requiresAdmin": false,
+      "requiresReboot": false,
+      "description": "Dancing Script, Charm, Pacifico, Mali (chữ viết tay & thư pháp Việt hóa).",
+      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/DancingScript%5Bwght%5D.ttf",
+      "downloadUrls": [
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/DancingScript%5Bwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/charm/Charm-Regular.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/charm/Charm-Bold.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/Pacifico-Regular.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/mali/Mali-Regular.ttf"
+      ],
       "defaultSelected": false,
-      "recommended": true,
+      "recommended": false,
       "enabled": true,
       "tags": [
         "font",
         "vietnamese",
-        "office"
+        "calligraphy",
+        "thuphap"
       ],
-      "publisher": "Google Fonts",
-      "license": "SIL Open Font License 1.1"
-    },
-    {
-      "id": "montserrat-font",
-      "name": "Montserrat – Font tiêu đề tiếng Việt",
-      "category": "fonts",
-      "type": "font",
-      "description": "Font hình học hiện đại cho banner, slide và thiết kế đồ họa tiếng Việt.",
-      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf",
-      "defaultSelected": false,
-      "enabled": true,
-      "tags": [
-        "font",
-        "vietnamese",
-        "design"
-      ],
-      "publisher": "Google Fonts",
-      "license": "SIL Open Font License 1.1"
-    },
-    {
-      "id": "jetbrains-mono-font",
-      "name": "JetBrains Mono – Font lập trình tiếng Việt",
-      "category": "fonts",
-      "type": "font",
-      "description": "Font monospace cho VS Code và Terminal, hỗ trợ hiển thị tiếng Việt.",
-      "downloadUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
-      "defaultSelected": false,
-      "enabled": true,
-      "tags": [
-        "font",
-        "vietnamese",
-        "code"
-      ],
-      "publisher": "JetBrains / Google Fonts",
-      "license": "SIL Open Font License 1.1"
+      "publisher": "Google Fonts"
     }
   ]
 }

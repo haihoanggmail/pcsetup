@@ -42,13 +42,28 @@ export const InstallHistoryStore = {
 
   saveAll(sessions) {
     const trimmed = Array.isArray(sessions) ? sessions.slice(0, MAX_SESSIONS) : [];
-    localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(trimmed));
+    try {
+      localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(trimmed));
+    } catch {}
     return trimmed;
   },
 
   clear() {
-    localStorage.removeItem(STORAGE_HISTORY_KEY);
+    try {
+      localStorage.removeItem(STORAGE_HISTORY_KEY);
+    } catch {}
     return [];
+  },
+
+  getLatestOutcomeSession() {
+    const sessions = this.load();
+    if (!sessions.length) return null;
+    const withOutcomes = sessions.find(
+      (s) =>
+        (s.success || 0) + (s.skipped || 0) + (s.failed || 0) > 0 ||
+        (Array.isArray(s.apps) && s.apps.some((a) => a.status && a.status !== 'queued' && a.status !== 'pending'))
+    );
+    return withOutcomes || sessions[0];
   },
 
   recordSession({ sessionId, timestamp, source = 'live', apps = [] }) {
@@ -64,16 +79,24 @@ export const InstallHistoryStore = {
 
     const normalizedApps = apps.map((a) => {
       const st = String(a.status || 'queued').toLowerCase();
-      if (st === 'success') success++;
+      if (st === 'success' || st === 'reboot_required') success++;
       else if (st === 'skipped') skipped++;
-      else if (st === 'failed') failed++;
+      else if (st === 'failed' || st === 'network_error' || st === 'cancelled' || st === 'manual_required') failed++;
       else queued++;
+      const type = a.type === 'font' ? 'font' : a.type === 'multi_source_download' ? 'multi_source_download' : a.type === 'windows_feature' ? 'windows_feature' : 'winget';
+      const packageId = String(a.packageId || '');
+      const sub = String(a.sub || (type === 'font' ? 'Font' : type === 'multi_source_download' ? 'Portable ZIP' : type === 'windows_feature' ? 'Windows Feature' : packageId || ''));
       return {
         id: String(a.id || a.name),
         name: String(a.name || a.id || 'Ứng dụng'),
-        type: a.type === 'font' ? 'font' : 'winget',
+        type,
+        packageId,
+        sub,
         category: String(a.category || ''),
-        status: st
+        status: st,
+        message: String(a.message || ''),
+        checkState: String(a.checkState || ''),
+        finishedAt: String(a.finishedAt || '')
       };
     });
 
@@ -140,9 +163,9 @@ export const InstallHistoryStore = {
           lastUsed: s.timestamp
         };
         cur.totalCount++;
-        if (a.status === 'success') cur.success++;
+        if (a.status === 'success' || a.status === 'reboot_required') cur.success++;
         else if (a.status === 'skipped') cur.skipped++;
-        else if (a.status === 'failed') cur.failed++;
+        else if (a.status === 'failed' || a.status === 'network_error' || a.status === 'cancelled' || a.status === 'manual_required') cur.failed++;
         else cur.queued++;
         if (s.timestamp > cur.lastUsed) cur.lastUsed = s.timestamp;
         appStats.set(key, cur);
@@ -382,7 +405,7 @@ export function createAnalyticsDashboard(container, { onClearHistory, onSelectTo
       <div class="kpi-card">
         <span>Cài nhiều nhất</span>
         <strong>${topApp ? escapeHtml(topApp.name) : '—'}</strong>
-        <small>${topApp ? `${topApp.totalCount} lần (${topApp.type === 'font' ? 'Font' : 'WinGet'})` : 'Chưa có dữ liệu tần suất'}</small>
+        <small>${topApp ? `${topApp.totalCount} lần (${topApp.type === 'font' ? 'Font' : topApp.type === 'multi_source_download' ? 'Portable ZIP' : topApp.type === 'windows_feature' ? 'Windows Feature' : 'WinGet'})` : 'Chưa có dữ liệu tần suất'}</small>
       </div>
       <div class="kpi-card">
         <span>Độ ổn định chung</span>

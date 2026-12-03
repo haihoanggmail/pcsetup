@@ -1,0 +1,1681 @@
+nâng cấp code hiện tại, không viết lại ứng dụng, không thay đổi công nghệ, ưu tiên độ ổn định khi triển khai thực tế trên máy Windows mới.
+
+Đặc biệt, cần xây dựng cơ chế dự phòng ở cả hai cấp: dự phòng nguồn tải phần mềm và dự phòng khi chính website HACHIHI PC Setup không hoạt động.
+HACHIHI PC SETUP V2 – RELIABLE DEPLOYMENT
+ĐẶC TẢ KỸ THUẬT SỬA CODE VÀ NÂNG CẤP HỆ THỐNG
+Source đầu vào: pcsetup3011 (3).zip
+Hình thức triển khai: Nâng cấp source hiện tại
+Đối tượng sử dụng: Kỹ thuật viên, nhân viên IT, người dùng cần chuẩn bị máy Windows mới.
+Mục tiêu: Nhanh, ổn định, dễ sử dụng, tự động phục hồi khi gặp lỗi, có nhiều nguồn tải dự phòng.
+1. NGUYÊN TẮC BẮT BUỘC
+Đội dev phải đọc và hiểu source hiện tại trước khi chỉnh sửa.
+
+Không được:
+- Viết lại toàn bộ ứng dụng.
+- Thay PowerShell Runner bằng Python, C# hoặc công nghệ khác.
+- Thay đổi giao diện hiện tại nếu không cần thiết.
+- Xóa các tính năng đang hoạt động.
+- Tạo thêm một Runner độc lập có chức năng trùng lặp.
+- Bỏ cơ chế Live Status.
+- Bỏ cơ chế lựa chọn phần mềm hiện tại.
+- Bỏ khả năng cài đặt song song.
+- Tăng số luồng cài đặt tùy tiện.
+- Tự động cài phần mềm người dùng không lựa chọn.
+- Tự động khởi động lại Windows khi chưa được người dùng đồng ý.
+- Vô hiệu hóa Windows Defender hoặc UAC để cài phần mềm.
+- Thêm dịch vụ trả phí không cần thiết.
+Phải giữ nguyên:
+- Vite và JavaScript hiện tại.
+- PowerShell 5.1.
+- Danh mục phần mềm JSON.
+- Cơ chế tạo file CMD.
+- Embedded Selection.
+- Session ID.
+- Bridge Token.
+- Live Status Bridge.
+- Log hiện tại.
+- Chức năng dừng từng ứng dụng.
+- Chức năng dừng toàn bộ.
+- Báo cáo cài đặt.
+- Chức năng kiểm tra máy tính.
+- Analytics Dashboard.
+- Cơ chế quản lý font.
+- Tích hợp ghi log hiện tại.
+- Tối đa 3 worker cài đặt.
+Mọi thay đổi schema JSON phải tương thích ngược với cấu hình cũ.
+2. KIẾN TRÚC HỆ THỐNG SAU NÂNG CẤP
+HACHIHI PC SETUP
+│
+├── Web Application
+│   ├── Chọn phần mềm
+│   ├── Kiểm tra máy
+│   ├── Tạo CMD
+│   ├── Theo dõi Live Status
+│   ├── Điều khiển phiên cài
+│   └── Báo cáo
+│
+├── PowerShell Runner
+│   ├── Preflight Checker
+│   ├── Session Manager
+│   ├── Installation Scheduler
+│   ├── Download Manager
+│   ├── Repository Resolver
+│   ├── Cache Manager
+│   ├── Installation Engine
+│   ├── Verification Engine
+│   ├── Recovery Manager
+│   └── Live Status Bridge
+│
+├── Installation Methods
+│   ├── WinGet
+│   ├── WinGet With Fallback
+│   ├── EXE Installer
+│   ├── MSI Installer
+│   ├── Portable ZIP
+│   ├── Font Installer
+│   └── Windows Feature
+│
+└── Download Repositories
+    ├── Local Cache
+    ├── HACHIHI Website
+    ├── Official Vendor
+    ├── GitHub Releases
+    └── Google Drive
+Các thành phần trên là phân chia trách nhiệm logic. Không bắt buộc phải tách Runner thành nhiều file PowerShell nếu việc đó ảnh hưởng cơ chế nhúng Runner vào CMD hiện tại.
+3. CẤU TRÚC SOURCE CODE
+Giữ nguyên cấu trúc dự án hiện tại, bổ sung các file cần thiết.
+hachihi-pc-setup/
+│
+├── api/
+│   └── log.js
+│
+├── public/
+│   ├── assets/
+│   │   └── Unikey.zip
+│   │
+│   ├── catalog/
+│   │   ├── apps.json
+│   │   ├── font-repo.json
+│   │   ├── repositories.json       [NEW]
+│   │   └── runner-config.json      [NEW]
+│   │
+│   ├── fonts/
+│   │   ├── abc-tcvn3.zip
+│   │   └── vni-fonts.zip
+│   │
+│   └── runner/
+│       └── Install-HachihiApps.ps1
+│
+├── runner/
+│   └── Install-HachihiApps.ps1
+│
+├── src/
+│   ├── main.js
+│   ├── style.css
+│   ├── config/
+│   ├── modules/
+│   │   ├── fontManager.js
+│   │   └── repositoryManager.js    [NEW]
+│   │
+│   └── components/
+│       ├── progressBar.js
+│       ├── reportExporter.js
+│       ├── pcCheckPanel.js
+│       └── ...
+│
+├── scripts/
+│   ├── sync-runner.mjs             [NEW]
+│   ├── validate-catalog.mjs        [NEW]
+│   └── build-rescue-package.mjs    [NEW]
+│
+├── tests/
+│   ├── fixtures/
+│   ├── runner/
+│   └── integration/
+│
+├── docs/
+│   ├── SECURITY.md
+│   ├── REPOSITORIES.md             [NEW]
+│   └── DEPLOYMENT.md               [NEW]
+│
+└── .github/
+    └── workflows/
+        ├── validate.yml
+        └── release.yml
+Tên file mới là đề xuất. Dev có thể điều chỉnh theo cách tổ chức source hiện tại nhưng phải đảm bảo đầy đủ chức năng.
+4. XÂY DỰNG KHO PHẦN MỀM TẬP TRUNG
+4.1. Mục tiêu
+Không khai báo URL dài lặp lại trong từng phần mềm.
+
+Mỗi tài nguyên chỉ cần một đường dẫn logic.
+
+Ví dụ:
+/assets/Unikey.zip
+/fonts/abc-tcvn3.zip
+/fonts/vni-fonts.zip
+/installers/ChromeSetup.msi
+Runner tự xác định các nguồn tải khả dụng.
+4.2. Thứ tự ưu tiên mặc định
+Đối với tài nguyên HACHIHI quản lý:
+Local Cache
+    ↓
+Website HACHIHI
+    ↓
+GitHub Releases
+    ↓
+Google Drive
+    ↓
+Failed
+Đối với phần mềm sử dụng WinGet:
+Kiểm tra đã cài
+    ↓
+WinGet
+    ↓
+Kiểm tra lại trạng thái máy
+    ↓
+Bộ cài trực tiếp từ hãng nếu có
+    ↓
+Website HACHIHI
+    ↓
+GitHub Releases
+    ↓
+Google Drive
+    ↓
+Failed
+Chỉ sử dụng nguồn đã được cấu hình hợp lệ.
+
+Không tự tạo URL dự phòng khi không có dữ liệu cấu hình.
+4.3. File repositories.json
+Tạo:
+
+public/catalog/repositories.json
+{
+  "schema_version": 2,
+  "repositories": {
+    "website": {
+      "enabled": true,
+      "priority": 10,
+      "base_url": "HACHIHI_WEBSITE_URL"
+    },
+    "github": {
+      "enabled": true,
+      "priority": 20,
+      "base_url": "https://github.com/HACHIHI/pc-setup-packages/releases/download",
+      "release_tag": "stable",
+      "assets": {
+        "/assets/Unikey.zip": "Unikey.zip",
+        "/fonts/abc-tcvn3.zip": "abc-tcvn3.zip",
+        "/fonts/vni-fonts.zip": "vni-fonts.zip"
+      }
+    },
+    "google_drive": {
+      "enabled": true,
+      "priority": 30,
+      "files": {
+        "/assets/Unikey.zip": "DRIVE_FILE_ID_UNIKEY",
+        "/fonts/abc-tcvn3.zip": "DRIVE_FILE_ID_ABC",
+        "/fonts/vni-fonts.zip": "DRIVE_FILE_ID_VNI"
+      }
+    }
+  }
+}
+Các URL và File ID mẫu phải được thay bằng thông tin thực tế trước khi phát hành production.
+4.4. Quy tắc xử lý website
+Ví dụ:
+base_url:
+https://example.hachihi.vn
+
+path:
+/assets/Unikey.zip
+Kết quả:
+https://example.hachihi.vn/assets/Unikey.zip
+Yêu cầu:
+- Chỉ cho phép HTTPS trong production.
+- Không nối chuỗi sai dấu /.
+- Không chấp nhận đường dẫn chứa ../.
+- Giữ đúng chữ hoa và chữ thường.
+- Không sử dụng localhost làm URL tải bộ cài production.
+- Không phụ thuộc vào domain hiện tại của trình duyệt khi đang chạy bản GitHub Pages dự phòng.
+4.5. Quy tắc xử lý GitHub
+GitHub Releases không hỗ trợ thư mục con thực sự bên trong Release Assets.
+
+Vì vậy:
+/assets/Unikey.zip
+Phải được ánh xạ thành:
+Unikey.zip
+Runner tạo URL:
+{base_url}/{release_tag}/{asset_name}
+Không tự suy diễn tên asset nếu cấu hình không hợp lệ.
+
+Hỗ trợ Release tag riêng theo phiên bản nếu cần.
+
+Khuyến nghị production sử dụng asset hoặc tag theo phiên bản để tránh việc một URL stable trả về nội dung khác với phiên bản đang khai báo trong catalog.
+4.6. Quy tắc xử lý Google Drive
+Google Drive không hỗ trợ đường dẫn thư mục công khai giống website.
+
+Runner phải:
+1. Đọc đường dẫn logic.
+2. Tra cứu File ID.
+3. Tạo yêu cầu tải file.
+4. Xử lý chuyển hướng.
+5. Xử lý trang xác nhận tải xuống nếu có.
+6. Kiểm tra nội dung trả về.
+7. Ghi log kết quả.
+Không được coi trang HTML đăng nhập, trang vượt quota hoặc trang báo lỗi Google Drive là file bộ cài.
+
+Nếu File ID chưa được cấu hình hoặc đang là placeholder:
+- Bỏ qua nguồn Drive.
+- Ghi log SOURCE_NOT_CONFIGURED.
+- Không mất thời gian gửi yêu cầu HTTP.
+Không sử dụng token Google cá nhân trong Runner phát hành công khai.
+5. DOWNLOAD MANAGER DÙNG CHUNG
+5.1. Mục tiêu
+Tất cả phương thức tải file trực tiếp phải dùng chung một Download Manager.
+
+Không viết riêng logic tải file cho UniKey, font ABC, font VNI và từng phần mềm.
+5.2. Các hàm đề xuất
+Get-RepositoryConfig
+Resolve-DownloadSources
+Resolve-WebsiteUrl
+Resolve-GitHubReleaseUrl
+Resolve-GoogleDriveFile
+Invoke-ManagedDownload
+Test-DownloadedArtifact
+Get-CachedArtifact
+Save-CachedArtifact
+Remove-TemporaryArtifact
+Các hàm phải tương thích PowerShell 5.1.
+
+Không sử dụng cú pháp chỉ có trên PowerShell 7.
+5.3. Đầu vào
+Download Manager nhận:
+AppId
+Version
+Architecture
+ArtifactPath
+ArtifactType
+ExpectedFiles
+Sources
+SessionId
+TaskId
+CancellationToken
+Timeout
+5.4. Đầu ra
+Trả về object có cấu trúc thống nhất:
+{
+  "success": true,
+  "source": "github",
+  "local_path": "LOCAL_FILE_PATH",
+  "bytes": 707805,
+  "duration_ms": 3200,
+  "attempts": 2,
+  "error_code": null,
+  "error_message": null
+}
+Không chỉ trả về chuỗi đường dẫn file.
+5.5. Quy trình tải
+Kiểm tra yêu cầu hủy
+    ↓
+Kiểm tra cache
+    ↓
+Lấy danh sách nguồn hợp lệ
+    ↓
+Tải nguồn ưu tiên
+    ↓
+Kiểm tra file
+    ↓
+Hợp lệ?
+    ├── Có: trả về file
+    └── Không: xóa file lỗi
+                ↓
+             Thử nguồn tiếp theo
+Mỗi lần chuyển nguồn phải cập nhật Live Status.
+5.6. Điều kiện chuyển nguồn
+Cho phép chuyển nguồn khi:
+- Không phân giải được DNS.
+- Không kết nối được máy chủ.
+- HTTP 403.
+- HTTP 404.
+- HTTP 429.
+- HTTP 5xx.
+- Timeout.
+- Tải không hoàn tất.
+- File dung lượng bằng 0.
+- Nội dung không đúng định dạng.
+- ZIP hỏng.
+- ZIP thiếu file thực thi bắt buộc.
+- File không tương thích kiến trúc theo cấu hình.
+- Kiểm tra tính toàn vẹn thất bại nếu có cấu hình kiểm tra.
+Không chuyển nguồn khi:
+- Người dùng bấm dừng.
+- Máy thiếu dung lượng.
+- Không có quyền ghi thư mục đích.
+- Bộ cài đang chạy và chưa xác định được kết quả.
+- Thiếu quyền Administrator.
+- Windows không tương thích.
+- Chính sách bảo mật Windows không cho phép thực thi.
+5.7. Retry
+Mặc định mỗi nguồn có tối đa 2 lần thử, bao gồm lần đầu.
+
+Ví dụ:
+Website lần 1 → lỗi tạm thời
+Website lần 2 → lỗi
+GitHub lần 1 → thành công
+Đối với HTTP 404 hoặc cấu hình không tồn tại, chuyển nguồn ngay.
+
+Đối với HTTP 429, tôn trọng Retry-After trong giới hạn thời gian cho phép.
+
+Không retry vô hạn.
+5.8. File tạm
+%TEMP%\HACHIHI\PCSetup\
+    {SessionId}\
+        {TaskId}\
+            download.part
+            package.zip
+            staging\
+Mỗi task có đường dẫn riêng.
+
+Không dùng một file tạm chung như:
+%TEMP%\setup.exe
+File đang tải sử dụng đuôi .part.
+
+Chỉ đổi sang tên chính thức sau khi tải hoàn tất và kiểm tra thành công.
+6. SỬA CƠ CHẾ CÀI UNIKEY
+6.1. Nguồn hiện tại
+Source đã chứa:
+public/assets/Unikey.zip
+Phải sử dụng file này làm nguồn chính khi triển khai trên website.
+
+Thứ tự:
+Cache → Website → GitHub → Google Drive
+Không sử dụng WinGet cho UniKey.
+6.2. Cấu hình apps.json
+Chuẩn hóa mục UniKey:
+{
+  "id": "unikey",
+  "name": "UniKey",
+  "install_method": "multi_source_download",
+  "version": "4.6.230919",
+  "artifact": {
+    "path": "/assets/Unikey.zip",
+    "type": "zip",
+    "expected_files": [
+      "UniKeyNT.exe"
+    ]
+  },
+  "install_path": "%LOCALAPPDATA%\\HACHIHI\\Apps\\UniKey",
+  "executable": "UniKeyNT.exe",
+  "create_desktop_shortcut": true,
+  "launch_after_install": true,
+  "auto_update": false
+}
+Phiên bản trên chỉ là cấu hình mẫu kế thừa. Dev phải đối chiếu phiên bản thực tế của file UniKey đang được quản trị viên cung cấp.
+
+Giữ các thuộc tính hiển thị, category và thông tin giấy phép đang có trong catalog.
+6.3. Kiểm tra đã cài
+Trước khi tải:
+- Kiểm tra thư mục cài đặt.
+- Kiểm tra file EXE.
+- Kiểm tra metadata nếu có.
+- Kiểm tra shortcut.
+Nếu UniKey đã được cài hợp lệ và auto_update = false:
+- Không tải lại.
+- Không ghi đè.
+- Không đóng UniKey đang chạy.
+- Trả về AlreadyInstalled.
+Nếu thiếu shortcut nhưng EXE còn hợp lệ, chỉ tạo lại shortcut.
+
+Nếu người dùng chủ động chọn cài lại thì mới thực hiện tải và triển khai lại.
+6.4. Kiểm tra ZIP
+Mỗi nguồn phải vượt qua toàn bộ kiểm tra:
+- File tồn tại.
+- Dung lượng lớn hơn 0.
+- ZIP hợp lệ.
+- Giải nén thành công.
+- Có đúng file UniKeyNT.exe.
+- Không có đường dẫn giải nén thoát khỏi staging.
+- Không vượt giới hạn dung lượng giải nén.
+Nếu GitHub trả ZIP hợp lệ nhưng không có UniKeyNT.exe thì tiếp tục thử Google Drive.
+6.5. Triển khai an toàn
+Quy trình:
+Tải ZIP
+    ↓
+Giải nén staging
+    ↓
+Kiểm tra EXE
+    ↓
+Kiểm tra UniKey đang chạy
+    ↓
+Sao lưu thư mục cũ
+    ↓
+Triển khai thư mục mới
+    ↓
+Tạo shortcut
+    ↓
+Kiểm tra kết quả
+    ↓
+Commit
+    ↓
+Xóa backup
+Nếu lỗi trước commit:
+- Xóa bản triển khai chưa hoàn chỉnh.
+- Khôi phục thư mục cũ.
+- Khôi phục shortcut cũ nếu đã thay đổi.
+- Ghi log rollback.
+Không tự động kết thúc UniKey đang chạy.
+
+Nếu chỉ khởi chạy ứng dụng sau cài đặt thất bại, nhưng EXE và shortcut hợp lệ:
+- Giữ phần mềm đã cài.
+- Trả về SuccessWithWarning.
+6.6. Quyền người dùng
+UniKey phải được cài đúng tài khoản Windows đang sử dụng.
+
+Không cài vào LOCALAPPDATA của tài khoản Administrator khác chỉ vì Runner được nâng quyền.
+
+Không khởi chạy UniKey với quyền Administrator nếu không cần thiết.
+6.7. Xác minh file
+Giữ quyết định hiện tại:
+- Không bắt buộc SHA256 cho UniKey.
+- Không bắt buộc kiểm tra chữ ký UniKey.
+- Không tự động cập nhật UniKey.
+Quản trị viên phải lấy file từ unikey.org và quản lý các bản sao tại ba kho.
+
+Lưu ý: Kiểm tra ZIP và EXE không chứng minh file có nguồn gốc xác thực. Kho tải phải được bảo vệ quyền ghi và quản trị viên phải đảm bảo các bản sao là cùng một bộ cài.
+7. BỔ SUNG WINGET FALLBACK
+7.1. Phương thức mới
+Bổ sung:
+winget_with_fallback
+Không xóa phương thức winget hiện tại.
+
+Các ứng dụng chưa có bộ cài dự phòng vẫn tiếp tục sử dụng phương thức cũ.
+7.2. Cấu hình ví dụ
+{
+  "id": "google-chrome",
+  "name": "Google Chrome",
+  "install_method": "winget_with_fallback",
+  "packageId": "Google.Chrome",
+  "fallback": {
+    "enabled": true,
+    "artifacts": {
+      "x64": {
+        "path": "/installers/Chrome-x64.msi",
+        "type": "msi",
+        "silent_args": "/qn /norestart"
+      }
+    }
+  }
+}
+Đây là ví dụ schema, không phải xác nhận file Chrome-x64.msi đã tồn tại trong kho.
+7.3. Quy trình
+1. Kiểm tra phần mềm đã cài chưa.
+2. Kiểm tra WinGet khả dụng.
+3. Thực hiện WinGet nếu khả dụng.
+4. Phân tích exit code.
+5. Kiểm tra lại phần mềm trên máy.
+6. Nếu đã cài thành công, kết thúc.
+7. Nếu lỗi nguồn tải có thể phục hồi, chuyển sang fallback.
+8. Tải bộ cài trực tiếp.
+9. Kiểm tra bộ cài.
+10. Cài đặt theo phương thức phù hợp.
+11. Kiểm tra kết quả thực tế.
+12. Cập nhật trạng thái.
+Không cài bộ cài thứ hai ngay sau khi WinGet trả lỗi mà chưa kiểm tra trạng thái máy.
+7.4. Nguồn chính thức của nhà phát hành
+Cho phép khai báo URL chính thức riêng cho phần mềm.
+
+Nếu có, ưu tiên nguồn hãng trước các bản sao do HACHIHI quản lý.
+
+Không sử dụng các website tải phần mềm không rõ nguồn gốc.
+
+Chỉ đưa bộ cài lên GitHub và Google Drive nếu có quyền phân phối lại.
+7.5. MSI Installer
+Thực hiện thông qua msiexec.exe.
+
+Ví dụ:
+msiexec.exe /i "installer.msi" /qn /norestart
+Phải:
+- Khóa nhóm MSI.
+- Ghi log MSI riêng.
+- Nhận diện reboot required.
+- Kiểm tra trạng thái sau cài.
+- Không thực thi hai MSI độc lập cùng lúc do Runner điều phối.
+7.6. EXE Installer
+Mỗi phần mềm có silent arguments riêng đã được kiểm chứng.
+
+Không áp dụng một tham số /S hoặc /silent cho tất cả EXE.
+
+Không tự đoán silent arguments.
+
+Nếu chưa có cấu hình silent đáng tin cậy, không tự động thực thi bộ cài fallback đó.
+8. SỬA LỖI MÁY KHÔNG CÓ WINGET
+8.1. Vấn đề
+Runner hiện tại có nhánh kết thúc toàn bộ phiên khi không tìm thấy WinGet.
+
+Cần loại bỏ việc kết thúc toàn bộ phiên chỉ vì WinGet không khả dụng.
+8.2. Preflight Checker
+Kiểm tra:
+- Windows version.
+- Windows build.
+- Kiến trúc x86, x64, ARM64.
+- PowerShell version.
+- Quyền quản trị.
+- Dung lượng ổ đĩa.
+- Kết nối mạng.
+- WinGet.
+- App Installer.
+- Trạng thái chờ reboot.
+- Khả năng truy cập thư mục cache và log.
+8.3. Quy trình xử lý
+WinGet có sẵn?
+    ├── Có: kiểm tra khả năng hoạt động
+    └── Không:
+          ↓
+       Thử khôi phục App Installer
+          ↓
+       Thành công?
+          ├── Có: sử dụng WinGet
+          └── Không:
+                ↓
+             Sử dụng fallback
+                ↓
+             Tiếp tục các app không cần WinGet
+Việc khôi phục WinGet phải sử dụng nguồn Microsoft chính thức và tương thích với phiên bản Windows.
+
+Không tải App Installer từ nguồn không rõ ràng.
+
+Nếu không khôi phục được:
+- UniKey vẫn cài được.
+- Font vẫn cài được.
+- Portable app vẫn cài được.
+- EXE/MSI có fallback vẫn cài được.
+- Windows Feature phù hợp vẫn được xử lý.
+- App chỉ hỗ trợ WinGet được đánh dấu Blocked.
+8.4. Không chặn toàn bộ phiên
+Một lỗi của một thành phần chỉ ảnh hưởng các tác vụ phụ thuộc thành phần đó.
+
+Chỉ dừng toàn bộ khi có lỗi cấp hệ thống khiến không thể tiếp tục an toàn.
+9. SỬA HÀM KIỂM TRA PHẦN MỀM
+Rà soát:
+Get-WinGetPackageState
+Không sử dụng lệnh có khả năng nâng cấp thực tế để kiểm tra phiên bản.
+
+Đặc biệt, không gọi:
+winget upgrade --id ...
+như một thao tác kiểm tra chỉ đọc.
+
+Tách thành các chức năng:
+Get-InstalledApplicationState
+Get-InstalledApplicationVersion
+Get-AvailableApplicationVersion
+Invoke-ApplicationInstall
+Invoke-ApplicationUpgrade
+Chức năng kiểm tra không được:
+- Cài mới.
+- Cập nhật.
+- Gỡ cài đặt.
+- Thay đổi Registry.
+- Thay đổi cấu hình hệ thống.
+Không phụ thuộc hoàn toàn vào việc phân tích chuỗi tiếng Anh từ WinGet vì Windows có thể sử dụng ngôn ngữ khác.
+
+Ưu tiên API hoặc phương thức đọc dữ liệu có cấu trúc khi khả dụng; có fallback tương thích PowerShell 5.1.
+10. NÂNG CẤP CƠ CHẾ ĐA LUỒNG
+10.1. Giữ tối đa 3 worker
+Không tăng số worker mặc định.
+
+Cấu hình:
+{
+  "scheduler": {
+    "max_workers": 3,
+    "max_downloads": 3,
+    "max_msi_installs": 1,
+    "max_font_installs": 1,
+    "safe_mode": true
+  }
+}
+max_downloads chỉ áp dụng khi Download Manager có thể điều phối tải độc lập.
+
+Không biến 3 worker thành 3 worker cài đặt cộng thêm 3 worker tải không giới hạn tổng tài nguyên.
+10.2. Resource Group
+Chuẩn hóa các nhóm:
+Resource Group	Giới hạn
+independent	3
+portable	3
+download	3
+msi-installer	1
+unknown-installer	1
+system-runtime	1
+font-install	1
+windows-feature	Exclusive
+serial-exclusive	ExclusiveExclusive nghĩa là tác vụ phải chờ các tác vụ cài đặt xung đột kết thúc trước khi bắt đầu.
+
+Không mặc định mọi bộ cài EXE đều độc lập.
+10.3. Phân loại tự động
+Scheduler xác định tài nguyên theo:
+- Installer type.
+- Install method.
+- Resource Group khai báo.
+- Chính sách dependency.
+- Yêu cầu reboot.
+- Yêu cầu quyền quản trị.
+- Kết quả kiểm tra khả năng tương thích.
+Nếu không xác định được loại bộ cài:
+- Sử dụng nhóm unknown-installer.
+- Chạy theo chế độ an toàn.
+- Không tự động cho phép chạy song song với các bộ cài hệ thống có khả năng xung đột.
+10.4. Dependency
+Ví dụ:
+{
+  "id": "example-app",
+  "dependsOn": [
+    "example-runtime"
+  ]
+}
+Chỉ khai báo dependency khi đã xác minh phần mềm thực sự cần thành phần đó.
+
+Scheduler phải:
+1. Kiểm tra dependency có tồn tại trong catalog.
+2. Kiểm tra dependency đã được cài trên máy.
+3. Kiểm tra dependency có trong danh sách lựa chọn.
+4. Phát hiện vòng lặp dependency.
+5. Chờ dependency thành công trước khi chạy app phụ thuộc.
+6. Đánh dấu Blocked nếu dependency thất bại.
+Nếu dependency chưa được chọn và chưa cài:
+- Thông báo người dùng.
+- Cho phép người dùng bổ sung dependency.
+- Không âm thầm cài phần mềm ngoài lựa chọn.
+Không xóa dependency để xử lý vòng lặp.
+10.5. Trạng thái scheduler
+Pending
+WaitingDependency
+WaitingResource
+Downloading
+Verifying
+Extracting
+Installing
+RetryWaiting
+VerifyingInstallation
+Success
+SuccessWithWarning
+AlreadyInstalled
+RebootRequired
+Blocked
+Failed
+Cancelled
+TimedOut
+Các trạng thái mới phải được ánh xạ tương thích với UI hiện tại.
+10.6. Ví dụ điều phối
+Worker 1: Chrome
+Worker 2: UniKey
+Worker 3: Firefox
+
+UniKey hoàn thành:
+    Worker 2 nhận Telegram nếu tài nguyên phù hợp.
+
+Chrome đang sử dụng MSI:
+    Các app cần MSI phải chờ.
+
+Windows Feature đến lượt:
+    Chờ các tác vụ cài đặt xung đột hoàn thành.
+    Thực hiện độc quyền.
+10.7. Không giữ worker khi chờ retry
+Nếu app cần chờ 30 giây do MSI đang bận:
+- Đưa task vào hàng đợi RetryWaiting.
+- Giải phóng worker.
+- Ghi thời điểm được phép chạy lại.
+- Scheduler có thể xử lý task độc lập khác.
+Không sử dụng Start-Sleep dài trong worker nếu có thể chuyển việc chờ sang Scheduler.
+10.8. Giải phóng tài nguyên
+Mọi worker phải có try/catch/finally.
+
+Trong finally:
+- Giải phóng resource lock.
+- Đóng process handle.
+- Đóng stream.
+- Xóa file tạm không cần thiết.
+- Cập nhật trạng thái cuối.
+- Không để task tồn tại vĩnh viễn ở Installing.
+11. XỬ LÝ WINDOWS INSTALLER 1618
+MSI 1618 thường liên quan một quá trình cài đặt khác đang chạy.
+
+Runner hiện có cơ chế retry ngắn, cần nâng cấp.
+
+Đề xuất thời gian chờ:
+Lần 1: 5 giây
+Lần 2: 15 giây
+Lần 3: 30 giây
+Lần 4: 60 giây
+Lần 5: 60 giây
+Giới hạn tổng thời gian chờ cấu hình được.
+
+Nhận diện:
+- Exit code MSI trực tiếp.
+- Mã lỗi WinGet tương ứng đã được kiểm chứng.
+- Trạng thái tài nguyên installer.
+- Kết quả kiểm tra cài đặt thực tế.
+Không chỉ tìm số 1618 trong nội dung log.
+
+Không:
+- Kill toàn bộ msiexec.exe trên máy.
+- Dừng Windows Installer Service tùy tiện.
+- Xóa Registry của Windows Installer.
+- Chạy lại liên tục không giới hạn.
+Nếu hết thời gian chờ, trả về lỗi rõ ràng:
+Windows Installer đang bận.
+Vui lòng hoàn thành quá trình cài đặt khác và thử lại.
+12. TIMEOUT VÀ WATCHDOG
+12.1. Cấu hình mặc định
+{
+  "timeouts": {
+    "preflight_seconds": 60,
+    "connect_seconds": 30,
+    "download_idle_seconds": 60,
+    "download_total_seconds": 900,
+    "install_seconds": 1200,
+    "runtime_install_seconds": 1800,
+    "windows_feature_seconds": 2700,
+    "verification_seconds": 120
+  }
+}
+Cho phép override theo từng phần mềm.
+12.2. Phân biệt hai loại timeout tải
+Download idle timeout:
+
+Không có dữ liệu mới trong thời gian quy định.
+
+Download total timeout:
+
+Tổng thời gian tải vượt giới hạn.
+
+Không coi bộ cài đang tải chậm nhưng vẫn có dữ liệu là bị treo ngay lập tức.
+12.3. Process Watchdog
+Rà soát lớp NativeProcess hiện tại.
+
+Bổ sung:
+- Thời điểm bắt đầu.
+- Thời gian chạy.
+- Cancellation.
+- Timeout.
+- Process ID.
+- Exit code.
+- Log stdout.
+- Log stderr.
+- Trạng thái process tree.
+Chỉ kết thúc tiến trình thuộc phiên cài đặt khi có thể xác định an toàn.
+
+Nếu bộ cài đã chuyển công việc cho dịch vụ hệ thống và không thể hủy an toàn:
+- Thông báo đang chờ kết thúc.
+- Không khởi chạy bản cài thứ hai.
+- Không kill tiến trình dùng chung.
+13. XỬ LÝ EXIT CODE
+Chuẩn hóa kết quả:
+Exit code hoặc tình trạng	Xử lý
+0	Kiểm tra cài đặt thực tế
+MSI 3010	Thành công, cần reboot
+MSI 1641	Thành công, đã khởi tạo reboot; lưu phục hồi
+MSI 1618	Chờ tài nguyên và retry
+MSI 1603	Lỗi cài đặt, phân tích log
+Người dùng hủy	Cancelled
+Quá thời gian	TimedOut
+Không tương thích	Blocked
+Thiếu quyền	Blocked
+Thiếu dependency	BlockedKhông áp dụng bảng mã MSI cho mọi EXE.
+
+Mỗi phương thức cài phải có bộ ánh xạ exit code phù hợp.
+
+WinGet có thể trả HRESULT hoặc mã lỗi riêng. Cần chuẩn hóa cả dạng số thập phân và hexadecimal.
+
+Không đánh dấu Success chỉ vì tiến trình đã thoát.
+14. CACHE MANAGER
+14.1. Vị trí cache
+Cache dùng chung:
+%ProgramData%\HACHIHI\PCSetup\Cache\
+Cache cá nhân khi phù hợp:
+%LOCALAPPDATA%\HACHIHI\PCSetup\Cache\
+Cho phép chọn cache ngoài:
+D:\HACHIHI-PCSetup-Cache\
+E:\HACHIHI-PCSetup-Cache\
+Phù hợp sử dụng USB cho kỹ thuật viên.
+14.2. Cấu trúc
+Cache/
+    unikey/
+        4.6.230919/
+            x64/
+                Unikey.zip
+                metadata.json
+    google-chrome/
+        VERSION/
+            x64/
+                Chrome-x64.msi
+                metadata.json
+Kiến trúc trong ví dụ phải được xác định theo bộ cài thực tế.
+14.3. Metadata
+{
+  "app_id": "unikey",
+  "version": "4.6.230919",
+  "architecture": "x64",
+  "source": "website",
+  "file_name": "Unikey.zip",
+  "downloaded_at": "ISO_TIMESTAMP",
+  "size_bytes": 707805
+}
+14.4. Quy tắc cache
+- Không dùng cache khác phiên bản.
+- Không dùng cache khác kiến trúc.
+- Kiểm tra file trước khi sử dụng.
+- Không sử dụng file .part.
+- Không xóa cache đang được worker sử dụng.
+- Không ghi đè cache hợp lệ bằng file tải lỗi.
+- Chỉ lưu cache sau khi kiểm tra thành công.
+- Dùng lock theo từng artifact để tránh tải trùng.
+Cache chứa bộ cài chạy quyền Administrator phải được bảo vệ khỏi việc người dùng không có quyền quản trị sửa file.
+14.5. Cấu hình
+{
+  "cache": {
+    "enabled": true,
+    "max_size_gb": 10,
+    "retention_days": 30,
+    "external_cache_path": ""
+  }
+}
+Đây là giá trị mặc định đề xuất.
+
+Cache WinGet chỉ triển khai khi có cơ chế tải và sử dụng bộ cài được hỗ trợ, không can thiệp tùy tiện vào thư mục nội bộ của WinGet.
+15. NÂNG CẤP CƠ CHẾ CÀI FONT
+Áp dụng Download Manager cho các tài nguyên:
+/fonts/abc-tcvn3.zip
+/fonts/vni-fonts.zip
+Thứ tự:
+Cache → Website → GitHub → Google Drive
+Đối với font tải từ Google Fonts hoặc repository chính thức:
+Cache → Nguồn chính thức → Kho dự phòng được cấu hình
+Yêu cầu:
+- Kiểm tra file font hợp lệ.
+- Không ghi đè font đang tồn tại nếu không cần.
+- Kiểm tra Registry phù hợp với phạm vi cài đặt.
+- Phân biệt font cá nhân và font toàn hệ thống.
+- Không cài nhầm tài khoản Administrator.
+- Khóa tài nguyên khi ghi font và Registry.
+- Không xóa font hệ thống.
+- Ghi log số font thành công, bỏ qua và lỗi.
+- Kiểm tra quyền phân phối font trước khi mirror.
+Nếu một font lỗi, tiếp tục các font còn lại khi an toàn.
+
+Không đánh dấu toàn bộ nhóm font thành công nếu còn font bắt buộc chưa cài được.
+16. NÂNG CẤP LIVE STATUS
+16.1. Nguyên tắc
+Runner là nguồn trạng thái chính.
+
+Webapp chỉ hiển thị và gửi lệnh điều khiển.
+
+Không tạo tiến độ giả dựa trên thời gian.
+
+Không hiển thị 100% khi chưa xác minh kết quả cài đặt.
+16.2. Trạng thái chi tiết
+Ví dụ:
+{
+  "app_id": "unikey",
+  "session_id": "SESSION_ID",
+  "status": "Downloading",
+  "phase": "download",
+  "source": "github",
+  "source_attempt": 2,
+  "bytes_downloaded": 400000,
+  "total_bytes": 707805,
+  "progress": 56,
+  "message": "Đang tải từ GitHub",
+  "updated_at": "ISO_TIMESTAMP"
+}
+Nếu không biết tổng dung lượng:
+- Hiển thị trạng thái đang tải.
+- Hiển thị số MB đã tải.
+- Không tự tạo phần trăm giả.
+16.3. Hiển thị chuyển nguồn
+Ví dụ:
+UniKey
+Website chính không phản hồi.
+Đang chuyển sang GitHub...
+Sau đó:
+UniKey
+Đang tải từ GitHub.
+Người dùng không cần hiểu HTTP code để sử dụng.
+
+HTTP code và chi tiết kỹ thuật nằm trong log mở rộng.
+16.4. Hiển thị 3 worker
+Đang xử lý: 3/3
+
+Luồng 1: Chrome – Đang cài đặt
+Luồng 2: UniKey – Đang tải GitHub
+Luồng 3: Firefox – Đang kiểm tra
+
+Đang chờ: 5 phần mềm
+Đã hoàn thành: 7 phần mềm
+Hiển thị riêng:
+- Đang tải.
+- Đang cài.
+- Chờ tài nguyên.
+- Chờ dependency.
+- Đang thử lại.
+- Hoàn thành.
+- Lỗi.
+- Đã có sẵn.
+16.5. Mất kết nối Live Bridge
+Nếu trình duyệt mất kết nối:
+- Không đánh dấu phiên cài thất bại.
+- Hiển thị mất kết nối.
+- Tự động kết nối lại.
+- Đọc snapshot trạng thái mới nhất.
+- Không gửi lại lệnh cài đặt.
+Nếu người dùng F5 hoặc đóng tab:
+- Runner tiếp tục chạy.
+- Khi mở lại web, cho phép kết nối lại đúng phiên nếu còn khả dụng.
+17. DỪNG VÀ HỦY TÁC VỤ
+17.1. Dừng từng phần mềm
+Khi người dùng bấm dừng một app:
+1. Gửi lệnh có Session ID và Task ID.
+2. Runner xác thực Bridge Token.
+3. Đánh dấu cancellation.
+4. Dừng tải nếu đang tải.
+5. Không thử nguồn tiếp theo.
+6. Dọn file tạm.
+7. Rollback nếu đang triển khai và chưa commit.
+8. Xác định trạng thái thực tế nếu bộ cài không thể hủy an toàn.
+9. Cập nhật Live Status.
+Hai worker còn lại tiếp tục hoạt động.
+17.2. Dừng toàn bộ
+- Không nhận task mới.
+- Hủy các task đang chờ.
+- Yêu cầu dừng các task đang chạy.
+- Chờ các thao tác không thể dừng an toàn.
+- Lưu checkpoint.
+- Ghi báo cáo cuối phiên.
+17.3. Ctrl+C
+Rà soát cơ chế xử lý Ctrl+C hiện tại.
+
+Khi có thể bắt được sự kiện:
+- Dừng scheduler.
+- Hủy task.
+- Lưu checkpoint.
+- Cập nhật Live Status.
+Nếu process bị đóng cưỡng bức không thể chạy cleanup, phiên tiếp theo phải phát hiện trạng thái chưa hoàn tất và phục hồi.
+17.4. Không báo dừng giả
+Webapp chỉ hiển thị Cancelled sau khi Runner xác nhận.
+
+Nếu Runner chưa xác nhận, hiển thị:
+Đang yêu cầu dừng...
+18. SESSION MANAGER VÀ RESUME
+18.1. Thư mục lưu phiên
+%LOCALAPPDATA%\HACHIHI\PCSetup\Sessions\
+    SESSION_ID\
+        selection.json
+        repositories.json
+        checkpoint.json
+        summary.json
+        logs\
+Không lưu Bridge Token lâu dài trong báo cáo hoặc file chia sẻ.
+18.2. Checkpoint
+Ví dụ:
+{
+  "schema_version": 1,
+  "session_id": "SESSION_ID",
+  "status": "Interrupted",
+  "tasks": [
+    {
+      "id": "unikey",
+      "status": "Success"
+    },
+    {
+      "id": "google-chrome",
+      "status": "Installing"
+    },
+    {
+      "id": "firefox",
+      "status": "Pending"
+    }
+  ]
+}
+Ghi checkpoint:
+- Khi bắt đầu phiên.
+- Khi task bắt đầu.
+- Khi chuyển nguồn.
+- Khi task hoàn thành.
+- Khi task lỗi.
+- Khi yêu cầu reboot.
+- Khi người dùng dừng.
+Ghi file theo cơ chế atomic replacement hoặc phương thức tương đương để tránh JSON hỏng khi mất điện.
+18.3. Phục hồi
+Khi phát hiện phiên chưa hoàn tất:
+- Đọc checkpoint.
+- Kiểm tra lại phần mềm đã thành công.
+- Kiểm tra task đang Installing trước đó.
+- Kiểm tra installer còn chạy hay không.
+- Kiểm tra reboot pending.
+- Đưa các task chưa hoàn thành vào hàng đợi.
+- Không cài lại mù quáng toàn bộ phần mềm.
+Cho phép:
+Tiếp tục phiên trước
+Cài lại phần mềm bị lỗi
+Bắt đầu phiên mới
+19. DỰ PHÒNG KHI WEBSITE CHÍNH KHÔNG HOẠT ĐỘNG
+Đây là yêu cầu độc lập với dự phòng bộ cài.
+
+Phải có ba cách sử dụng hệ thống.
+19.1. Website chính
+Giữ nguyên website production hiện tại.
+
+Đây là phương thức mặc định.
+19.2. GitHub Pages
+Deploy một bản webapp tĩnh từ cùng source.
+
+Yêu cầu:
+- Cùng phiên bản với website chính.
+- Cùng catalog.
+- Cùng Runner.
+- Cùng giao diện.
+- Có thể tạo CMD.
+- Có thể theo dõi Live Status nếu trình duyệt cho phép kết nối Bridge.
+- Có cấu hình base path phù hợp.
+Không hardcode tất cả asset theo đường dẫn bắt đầu bằng / nếu GitHub Pages chạy dưới repository subpath.
+
+Rà soát:
+vite.config.js
+src/main.js
+index.html
+Sử dụng base URL phù hợp với môi trường build.
+
+Các endpoint server-side như api/log.js không chạy trực tiếp trên GitHub Pages.
+
+Khi chạy bản dự phòng:
+- Sử dụng endpoint logging đã cấu hình nếu khả dụng.
+- Nếu logging không hoạt động, vẫn cho phép cài phần mềm.
+- Lưu log cục bộ.
+- Không để lỗi analytics chặn chức năng chính.
+19.3. GitHub Releases
+Phát hành file:
+HACHIHI-PC-Setup-Rescue.zip
+Người dùng tải file và chạy mà không cần website chính.
+19.4. Google Drive
+Lưu cùng bộ Rescue ZIP lên Google Drive.
+
+Khi cả website và GitHub không truy cập được, người dùng có thể tải từ Drive.
+
+Google Drive chỉ lưu file, không sử dụng làm nơi host trực tiếp webapp.
+19.5. Công bố link dự phòng
+Các link phải được lưu trong tài liệu triển khai, bookmark của kỹ thuật viên hoặc hướng dẫn nội bộ.
+
+Không chỉ hiển thị link dự phòng trên website chính, vì khi website chính không truy cập được thì người dùng cũng không xem được link đó.
+20. BỘ CỨU HỘ RESCUE PACKAGE
+20.1. Cấu trúc
+HACHIHI-PC-Setup-Rescue/
+│
+├── Start.cmd
+├── Install-HachihiApps.ps1
+├── selection.json
+├── repositories.json
+├── runner-config.json
+│
+├── catalog/
+│   ├── apps.json
+│   └── font-repo.json
+│
+├── presets/
+│   ├── basic.json
+│   ├── office.json
+│   └── technical.json
+│
+├── packages/
+│   ├── Unikey.zip
+│   ├── abc-tcvn3.zip
+│   └── vni-fonts.zip
+│
+└── README.txt
+20.2. Chức năng
+Khi chạy Start.cmd:
+HACHIHI PC SETUP – RESCUE MODE
+
+1. Cài phần mềm cơ bản
+2. Cài phần mềm văn phòng
+3. Cài phần mềm kỹ thuật
+4. Sử dụng selection.json
+5. Tiếp tục phiên chưa hoàn tất
+0. Thoát
+Preset phải được quản trị viên cấu hình.
+
+Không tự thêm phần mềm ngoài phạm vi preset.
+20.3. Offline
+Phân biệt rõ:
+
+Rescue Online:
+- Không cần website.
+- Vẫn cần Internet để tải phần mềm chưa có trong package.
+Rescue Offline:
+- Chỉ cài được những phần mềm có đầy đủ bộ cài và dependency trong cache hoặc packages.
+- Không gọi WinGet nếu không có kết nối và phương thức đó yêu cầu Internet.
+- Báo rõ phần mềm nào chưa có bộ cài offline.
+Không quảng cáo Rescue Online là chạy hoàn toàn offline.
+20.4. Log
+Rescue Mode phải dùng cùng Runner và log format.
+
+Không tạo một hệ thống log khác.
+21. DỰ PHÒNG RUNNER VÀ CATALOG
+Rà soát hàm:
+ensureRunnerScript()
+Hiện tại không được phụ thuộc duy nhất vào Runner trên website chính.
+
+Bổ sung danh sách nguồn:
+Runner cùng website hiện tại
+Runner trên GitHub Releases
+Runner trong bộ Rescue
+Có thể bổ sung Google Drive cho bộ Rescue hoặc Runner khi cơ chế tải trình duyệt phù hợp.
+
+Không giả định Google Drive cho phép JavaScript fetch trực tiếp qua CORS.
+
+Nếu trình duyệt không thể tải Runner từ nguồn ngoài:
+- Hiển thị link tải bộ Rescue.
+- Không tạo CMD thiếu nội dung Runner.
+- Không tạo file CMD rỗng hoặc lỗi.
+21.1. Đồng bộ phiên bản
+Runner, catalog và repository config phải có thông tin phiên bản tương thích.
+
+Ví dụ:
+{
+  "release_version": "2.0.0",
+  "catalog_schema": 2,
+  "runner_min_version": "2.0.0"
+}
+Không lấy Runner mới kết hợp với catalog cũ không tương thích.
+21.2. Nhúng cấu hình vào CMD
+Khi tạo CMD, phải đảm bảo Runner có đủ:
+- Danh sách phần mềm đã chọn.
+- Session ID.
+- Cấu hình kho tải.
+- Cấu hình timeout.
+- Cấu hình scheduler.
+- Thông tin phiên bản.
+Ưu tiên snapshot cấu hình cần thiết tại thời điểm tạo CMD.
+
+Nếu website bị lỗi sau khi người dùng đã tải CMD, Runner vẫn có thể sử dụng cấu hình đã nhúng để chuyển sang GitHub hoặc Google Drive.
+
+Giữ tương thích cơ chế Embedded Selection hiện tại.
+22. QUẢN LÝ QUYỀN ADMINISTRATOR
+22.1. Mục tiêu
+Hạn chế yêu cầu UAC lặp lại.
+
+Không tắt UAC.
+22.2. Phân loại
+Tác vụ cần Administrator:
+- Cài MSI toàn hệ thống.
+- Cài runtime hệ thống.
+- Windows Feature.
+- Font toàn hệ thống.
+- Thao tác Registry HKLM.
+Tác vụ không cần Administrator khi triển khai theo người dùng:
+- UniKey Portable.
+- Shortcut cá nhân.
+- Cache cá nhân.
+- Font cá nhân nếu được hỗ trợ.
+22.3. Tài khoản Standard
+Khi tài khoản Standard sử dụng thông tin Administrator khác:
+
+Phải giữ đúng danh tính tài khoản ban đầu.
+
+Không xác định thư mục người dùng chỉ bằng LOCALAPPDATA sau khi nâng quyền.
+
+Giải pháp ưu tiên:
+- Runner điều phối chạy theo tài khoản người dùng.
+- Worker nâng quyền xử lý tác vụ hệ thống.
+- Tác vụ cá nhân chạy đúng tài khoản ban đầu.
+Nếu giữ kiến trúc Runner nâng quyền toàn phiên trong giai đoạn đầu, phải có cơ chế xác định và xử lý đúng user profile, đồng thời không khởi chạy ứng dụng cá nhân với quyền cao ngoài nhu cầu.
+
+Không cho process nâng quyền tin tưởng tùy ý vào command line hoặc file cấu hình có thể bị tài khoản Standard sửa đổi.
+23. LOG VÀ BÁO CÁO
+23.1. Giữ log hiện tại
+Tiếp tục sử dụng cơ chế Write-LogFile và hàng đợi log hiện tại.
+
+Không để nhiều worker ghi file chung gây mất dòng hoặc xen kẽ nội dung không kiểm soát.
+23.2. Thông tin log
+Mỗi sự kiện nên có:
+Timestamp
+SessionId
+TaskId
+AppId
+WorkerId
+Level
+Phase
+Source
+Attempt
+Duration
+ErrorCode
+Message
+23.3. Ví dụ
+[INFO] [Worker-2] [UniKey] Cache miss
+[INFO] [Worker-2] [UniKey] Download website
+[WARN] [Worker-2] [UniKey] HTTP 404
+[INFO] [Worker-2] [UniKey] Fallback GitHub
+[INFO] [Worker-2] [UniKey] Download completed
+[INFO] [Worker-2] [UniKey] ZIP validated
+[INFO] [Worker-2] [UniKey] Installation verified
+[SUCCESS] [Worker-2] [UniKey] Completed
+Không ghi token, thông tin đăng nhập hoặc URL chứa bí mật vào log.
+23.4. Báo cáo cuối phiên
+Ví dụ:
+HACHIHI PC SETUP – KẾT QUẢ
+
+Tổng phần mềm: 15
+Cài thành công: 10
+Đã có sẵn: 3
+Cần khởi động lại: 1
+Thất bại: 1
+
+Thời gian: 12 phút 35 giây
+
+Nguồn tải:
+- WinGet: 8
+- Website: 2
+- GitHub: 1
+- Google Drive: 0
+- Cache: 1
+Các số liệu trên là ví dụ giao diện.
+
+Báo cáo thực tế phải được tính từ trạng thái Runner.
+
+Bổ sung chi tiết:
+- Phiên bản yêu cầu.
+- Phiên bản sau cài.
+- Nguồn tải thành công.
+- Nguồn tải thất bại.
+- Số lần retry.
+- Thời gian chờ.
+- Nguyên nhân lỗi.
+- Khuyến nghị xử lý.
+Giữ các định dạng xuất báo cáo hiện tại.
+24. CẢI TIẾN GIAO DIỆN
+Không thiết kế lại toàn bộ webapp.
+
+Chỉ bổ sung các thông tin cần thiết.
+24.1. Khu vực kiểm tra máy
+Windows: Windows 11
+Kiến trúc: x64
+WinGet: Sẵn sàng
+Internet: Đã kết nối
+Dung lượng: Đủ
+Quyền quản trị: Sẵn sàng
+Nếu thiếu WinGet:
+WinGet chưa khả dụng.
+
+Hệ thống sẽ thử khôi phục hoặc sử dụng
+bộ cài dự phòng cho các phần mềm hỗ trợ.
+24.2. Cấu hình nâng cao
+Mặc định thu gọn.
+Chế độ cài đặt: An toàn
+Số luồng tối đa: 3
+Sử dụng cache: Bật
+Tự động chuyển nguồn: Bật
+Người dùng thông thường không cần chỉnh URL GitHub và Google Drive.
+
+Các nguồn được quản trị viên cấu hình trong repository config.
+24.3. Sau khi cài
+Bổ sung nút:
+- Cài lại phần mềm lỗi.
+- Xem chi tiết lỗi.
+- Mở thư mục log.
+- Xuất báo cáo.
+- Tiếp tục phiên trước.
+- Khởi động lại máy nếu cần và người dùng xác nhận.
+Các thao tác trên máy phải thông qua Runner hoặc cơ chế được hỗ trợ, không giả định JavaScript trình duyệt có quyền trực tiếp mở thư mục Windows.
+25. BẢO MẬT
+Cập nhật docs/SECURITY.md.
+25.1. Download
+- HTTPS trong production.
+- Danh sách domain cho phép.
+- Kiểm tra redirect destination.
+- Giới hạn dung lượng tải.
+- Giới hạn dung lượng giải nén.
+- Ngăn ZIP path traversal.
+- Không thực thi file tải chưa kiểm tra.
+- Không thực thi file HTML giả dạng EXE/MSI.
+- Kiểm tra chữ ký nhà phát hành cho EXE/MSI khi có chính sách xác minh phù hợp.
+Danh sách domain cho phép phải tính đến các CDN hợp lệ của GitHub, Google Drive và nhà phát hành.
+25.2. Runner
+- Kiểm tra schema selection.
+- Chỉ chấp nhận install method đã hỗ trợ.
+- Không sử dụng Invoke-Expression với dữ liệu catalog.
+- Không cho catalog tùy ý ghi vào thư mục hệ thống.
+- Kiểm tra command arguments.
+- Bảo vệ cấu hình được process Administrator sử dụng.
+- Không sử dụng dữ liệu không tin cậy làm lệnh PowerShell.
+- Khóa để tránh nhiều phiên Runner cài đặt hệ thống đồng thời.
+25.3. Live Bridge
+Giữ Bridge tại loopback.
+
+Yêu cầu:
+- Không bind ra toàn bộ mạng LAN.
+- Xác thực Bridge Token.
+- Xác thực Session ID.
+- Kiểm tra Origin chính xác.
+- Cho phép domain website chính.
+- Cho phép domain GitHub Pages dự phòng đã cấu hình.
+- Không dùng wildcard Origin cho endpoint điều khiển.
+- Không ghi token vào analytics.
+- Kiểm thử chính sách trình duyệt đối với kết nối HTTPS website đến HTTP loopback.
+Nếu Live Bridge bị trình duyệt chặn, CMD vẫn phải cài được và ghi log cục bộ.
+25.4. Nguồn cấu hình
+Catalog và Runner phải được phát hành từ kho do HACHIHI kiểm soát.
+
+Các cấu hình có khả năng dẫn đến thực thi quyền Administrator phải được bảo vệ phù hợp.
+
+Không coi HTTPS và kiểm tra định dạng file là đủ để xác minh nguồn gốc của mọi bộ cài.
+26. ĐỒNG BỘ RUNNER TỰ ĐỘNG
+Hiện tại tồn tại hai file:
+runner/Install-HachihiApps.ps1
+public/runner/Install-HachihiApps.ps1
+Chỉ chỉnh sửa file source:
+runner/Install-HachihiApps.ps1
+Tạo script:
+scripts/sync-runner.mjs
+Nhiệm vụ:
+- Kiểm tra Runner source tồn tại.
+- Sao chép sang public/runner.
+- Kiểm tra nội dung hai file giống nhau.
+- Báo lỗi nếu không đồng bộ được.
+Bổ sung vào package.json theo cách không làm mất các script hiện tại.
+
+Ví dụ:
+{
+  "scripts": {
+    "sync:runner": "node scripts/sync-runner.mjs",
+    "validate:catalog": "node scripts/validate-catalog.mjs",
+    "prebuild": "npm run sync:runner && npm run validate:catalog",
+    "build": "vite build"
+  }
+}
+Nếu dự án đã có prebuild thì hợp nhất, không ghi đè chức năng cũ.
+27. VALIDATE CATALOG
+Tạo script kiểm tra JSON trước khi build.
+
+Kiểm tra:
+- JSON hợp lệ.
+- ID không trùng.
+- Package ID không rỗng đối với WinGet.
+- Install method được hỗ trợ.
+- Dependency tồn tại.
+- Không có vòng lặp dependency.
+- Resource Group hợp lệ.
+- Priority hợp lệ.
+- Artifact path hợp lệ.
+- File website tồn tại trong public nếu được khai báo là tài nguyên local.
+- GitHub asset mapping hợp lệ.
+- Google Drive File ID không phải placeholder đối với nguồn production đã bật.
+- Phiên bản tương thích.
+- Kiến trúc CPU được khai báo phù hợp.
+- Silent arguments được cấu hình đối với installer trực tiếp.
+- Không chứa token hoặc mật khẩu.
+Phân biệt:
+- Error: không cho build production.
+- Warning: cho build nhưng phải báo rõ.
+Ví dụ một nguồn dự phòng chưa cấu hình có thể là Warning trong development, nhưng phải bị vô hiệu hóa hoặc xử lý trước khi phát hành production.
+28. GITHUB ACTIONS
+Bổ sung workflow tự động.
+28.1. Validate workflow
+Khi push hoặc pull request:
+1. Cài dependency.
+2. Validate catalog.
+3. Đồng bộ Runner.
+4. Kiểm tra cú pháp JavaScript.
+5. Kiểm tra cú pháp PowerShell.
+6. Chạy unit test.
+7. Build webapp.
+8. Kiểm tra artifact.
+Sử dụng Windows runner để kiểm tra tương thích PowerShell 5.1.
+
+Không cài toàn bộ danh mục phần mềm thật trong mọi lần CI.
+
+Sử dụng mock installer và fixture cho phần lớn test.
+28.2. Release workflow
+Khi tạo version tag:
+1. Validate.
+2. Build website.
+3. Build Rescue ZIP.
+4. Tạo release manifest.
+5. Upload artifact lên GitHub Releases.
+6. Deploy GitHub Pages nếu được cấu hình.
+Google Drive có thể được quản trị viên upload thủ công trong giai đoạn đầu.
+
+Không bắt buộc xây dựng OAuth hoặc service account chỉ để tự động upload Drive.
+28.3. Phiên bản phát hành
+Ví dụ:
+v2.0.0
+v2.0.1
+v2.1.0
+Mỗi release cần có:
+- Version.
+- Release notes.
+- Runner.
+- Catalog.
+- Rescue ZIP.
+- Thông tin tương thích.
+- Hướng dẫn cập nhật.
+29. KIỂM TRA LẠI DANH MỤC PHẦN MỀM
+Dev phải rà soát toàn bộ catalog hiện tại.
+
+Không tự ý thay đổi danh mục khi chưa có lý do kỹ thuật.
+
+Kiểm tra:
+- Package ID WinGet còn tồn tại.
+- Phiên bản ổn định.
+- Windows version hỗ trợ.
+- Kiến trúc x64, x86, ARM64.
+- Quyền sử dụng trong doanh nghiệp.
+- Quyền phân phối lại.
+- Silent install.
+- Yêu cầu Administrator.
+- Yêu cầu reboot.
+- Dependency thực tế.
+- Khả năng chạy song song.
+- Phương thức xác minh đã cài.
+Đặc biệt rà soát:
+- Python.Python.3.15.
+- .NET Framework Developer Pack.
+- Visual C++ Redistributable.
+- UniKey.
+- Font ABC.
+- Font VNI.
+Không coi phần mềm miễn phí cho cá nhân đồng nghĩa miễn phí cho doanh nghiệp.
+30. KỊCH BẢN KIỂM THỬ BẮT BUỘC
+30.1. Download và fallback
+ID	Kịch bản	Kết quả mong muốn
+DL01	Website hoạt động	Tải website
+DL02	Website HTTP 404	Chuyển GitHub
+DL03	Website timeout	Chuyển GitHub
+DL04	GitHub không truy cập được	Chuyển Drive
+DL05	Drive chưa cấu hình	Bỏ qua nguồn
+DL06	Drive trả HTML	Không thực thi
+DL07	ZIP hỏng	Chuyển nguồn
+DL08	ZIP thiếu EXE	Chuyển nguồn
+DL09	Cả ba nguồn lỗi	Failed
+DL10	Người dùng hủy	Không chuyển nguồn
+DL11	Cache hợp lệ	Không tải Internet
+DL12	Cache hỏng	Tải lại
+DL13	Cache khác phiên bản	Không sử dụng
+DL14	Hai worker cần cùng artifact	Không tải trùng không cần thiết30.2. Đa luồng
+ID	Kịch bản	Kết quả mong muốn
+MT01	Ba task độc lập	Chạy đồng thời
+MT02	Bốn task độc lập	Tối đa ba task hoạt động
+MT03	Hai MSI	Chạy tuần tự
+MT04	MSI 1618	Chờ và retry
+MT05	Runtime cần độc quyền	Chờ tài nguyên
+MT06	Dependency chưa hoàn thành	WaitingDependency
+MT07	Dependency thất bại	Blocked
+MT08	Dependency vòng lặp	Báo lỗi cấu hình
+MT09	Worker exception	Giải phóng lock
+MT10	Hủy một worker	Worker khác tiếp tục
+MT11	Worker timeout	Không treo scheduler
+MT12	Hai phiên Runner	Không xung đột hệ thống30.3. Windows
+ID	Kịch bản	Kết quả mong muốn
+OS01	Windows 11 mới cài	Hoạt động
+OS02	Windows 10 tương thích	Hoạt động
+OS03	Không có WinGet	Fallback hoặc Blocked từng app
+OS04	WinGet lỗi source	Xử lý lỗi phù hợp
+OS05	Thiếu Administrator	Thông báo rõ
+OS06	Standard user dùng admin khác	Cài đúng tài khoản
+OS07	Thiếu dung lượng	Không tiếp tục tải/cài sai
+OS08	Reboot pending	Xử lý theo chính sách
+OS09	Sai kiến trúc	Không cài bộ cài sai
+OS10	Windows không tương thích	Blocked30.4. UniKey
+ID	Kịch bản	Kết quả mong muốn
+UK01	Chưa có UniKey	Cài mới
+UK02	Đã có UniKey	Bỏ qua
+UK03	UniKey đang chạy	Không ghi đè
+UK04	Thiếu shortcut	Tạo lại shortcut
+UK05	ZIP lỗi	Fallback
+UK06	Lỗi triển khai	Rollback
+UK07	Hủy trước commit	Giữ bản cũ
+UK08	Khởi chạy tùy chọn lỗi	SuccessWithWarning30.5. Live Status
+ID	Kịch bản	Kết quả mong muốn
+LS01	Ba worker cập nhật	Hiển thị đúng
+LS02	F5 trình duyệt	Kết nối lại
+LS03	Đóng tab	Runner tiếp tục
+LS04	Dừng từng app	Runner xác nhận
+LS05	Dừng toàn bộ	Scheduler dừng
+LS06	Ctrl+C	Cập nhật hoặc phục hồi phiên
+LS07	Token sai	Từ chối
+LS08	Origin không hợp lệ	Từ chối
+LS09	Bridge mất kết nối	CMD vẫn hoạt động
+LS10	GitHub Pages	Kết nối đúng nếu trình duyệt hỗ trợ30.6. Phục hồi và cứu hộ
+ID	Kịch bản	Kết quả mong muốn
+RC01	Mất điện giữa phiên	Phát hiện phiên cũ
+RC02	Reboot giữa phiên	Resume
+RC03	Website chính lỗi	Dùng GitHub Pages
+RC04	Website và GitHub lỗi	Tải Rescue từ Drive
+RC05	Không có Internet	Cài tài nguyên offline sẵn có
+RC06	Runner đã tải, website lỗi	Tiếp tục bằng config đã nhúng
+RC07	Analytics API lỗi	Không ảnh hưởng cài đặt
+RC08	Catalog và Runner lệch phiên bản	Phát hiện và báo lỗi31. THỨ TỰ TRIỂN KHAI
+Giai đoạn 1 – P0: Sửa lỗi và đảm bảo cài đặt ổn định
+Bắt buộc hoàn thành trước:
+1. Download Manager dùng chung.
+2. Repository Resolver.
+3. Website → GitHub → Drive.
+4. UniKey sử dụng file local trên website.
+5. Font fallback.
+6. Không dừng toàn bộ khi thiếu WinGet.
+7. Sửa hàm kiểm tra WinGet chỉ đọc.
+8. Timeout.
+9. Retry MSI 1618.
+10. Dependency validation.
+11. Resource lock.
+12. Kiểm tra kết quả cài đặt.
+13. Rollback UniKey.
+14. Xử lý cancellation.
+15. Bảo mật nguồn tải và thực thi.
+Không mở rộng thêm nhiều phần mềm trước khi hoàn thành P0.
+Giai đoạn 2 – P1: Khả năng phục hồi và dự phòng hệ thống
+1. Cache Manager.
+2. Session checkpoint.
+3. Resume.
+4. Retry riêng app lỗi.
+5. WinGet fallback cho các app đã có bộ cài hợp lệ.
+6. GitHub Pages.
+7. Rescue ZIP.
+8. Runner và catalog versioning.
+9. Cải tiến Live Status.
+10. Báo cáo chi tiết.
+11. GitHub Actions.
+Giai đoạn 3 – P2: Tối ưu triển khai nhiều máy
+1. Cache USB.
+2. Cache LAN.
+3. Rescue Offline đầy đủ.
+4. Quản lý preset.
+5. Thống kê tỷ lệ cài thành công.
+6. Thống kê nguồn tải ổn định nhất.
+7. Thống kê thời gian cài từng phần mềm.
+8. Tối ưu chính sách scheduler dựa trên dữ liệu thực tế.
+32. TIÊU CHÍ NGHIỆM THU CUỐI CÙNG
+Phiên bản chỉ được nghiệm thu khi đáp ứng:
+- Không mất tính năng cũ.
+- Không thay đổi giao diện không cần thiết.
+- PowerShell 5.1 tương thích.
+- Không cần cài Python hoặc Node.js trên máy người dùng.
+- Không quá ba worker cài đặt.
+- Không xung đột MSI do scheduler điều phối.
+- Không treo vô thời hạn.
+- Có timeout.
+- Có retry.
+- Có dependency validation.
+- Có nguồn website.
+- Có nguồn GitHub.
+- Có nguồn Google Drive đã cấu hình thực tế.
+- UniKey không sử dụng WinGet.
+- Font có nguồn dự phòng.
+- Thiếu WinGet không làm dừng toàn bộ phiên.
+- Hủy app không ảnh hưởng app độc lập khác.
+- Đóng trình duyệt không làm dừng Runner.
+- Không cài sai tài khoản Windows.
+- Không báo thành công khi chưa xác minh.
+- Có rollback cho triển khai portable.
+- Có báo cáo lỗi rõ ràng.
+- Có GitHub Pages dự phòng.
+- Có Rescue ZIP.
+- Có khả năng phục hồi phiên chưa hoàn tất.
+- Không yêu cầu dịch vụ trả phí mới.
+- Có tài liệu triển khai.
+- Có kết quả kiểm thử Windows thực tế.
+33. YÊU CẦU BÀN GIAO CỦA ĐỘI DEV
+Sau khi hoàn thành, bàn giao:
+1. Full source code đã chỉnh sửa.
+2. File ZIP toàn bộ dự án.
+3. Danh sách file đã sửa.
+4. Danh sách file mới.
+5. CHANGELOG.md.
+6. Hướng dẫn cấu hình repositories.json.
+7. Hướng dẫn upload GitHub Releases.
+8. Hướng dẫn upload Google Drive.
+9. Hướng dẫn deploy website chính.
+10. Hướng dẫn deploy GitHub Pages.
+11. Rescue ZIP.
+12. Kết quả unit test.
+13. Kết quả integration test.
+14. Log kiểm thử Windows thực tế.
+15. Danh sách lỗi chưa xử lý nếu còn.
+16. Danh sách nguồn dự phòng đã cấu hình và kiểm chứng.
+Không chỉ bàn giao bản mô tả hoặc code minh họa.
+
+Không đánh dấu đã hoàn thành những chức năng chưa được kiểm thử.
+34. KẾT LUẬN
+HACHIHI PC Setup V2 phải hoạt động theo nguyên tắc:
+
+Một nguồn tải lỗi không làm thất bại phần mềm nếu còn nguồn dự phòng hợp lệ.
+
+Một phần mềm lỗi không làm thất bại toàn bộ phiên cài đặt.
+
+Một worker lỗi không làm treo các worker còn lại.
+
+Website chính không hoạt động vẫn có phương thức sử dụng dự phòng.
+
+Máy bị gián đoạn vẫn có khả năng tiếp tục cài đặt.
+
+Ưu tiên độ ổn định, an toàn, khả năng phục hồi và sự đơn giản đối với người sử dụng hơn việc bổ sung nhiều tính năng không cần thiết.
+
+Giữ nguyên nền tảng hiện tại và nâng cấp từng thành phần có kiểm thử, không rewrite toàn bộ dự án.
+Những điểm cần đặc biệt nhấn mạnh với đội dev
+Tôi đề xuất chốt 5 nguyên tắc quan trọng nhất:
+01
+Dự phòng toàn hệ thống
+
+Không chỉ dự phòng UniKey. Cả bộ cài, font, Runner và phương thức truy cập webapp đều cần dự phòng.
+02
+Ba luồng thông minh
+
+Giữ 3 worker nhưng tự điều phối theo tài nguyên, không cố chạy đồng thời các bộ cài có khả năng xung đột.
+03
+Không phụ thuộc hoàn toàn vào WinGet
+
+Máy chưa có WinGet vẫn phải cài được các phần mềm hỗ trợ phương thức khác.
+04
+Không tải lại không cần thiết
+
+Kiểm tra đã cài, cache bộ cài, phục hồi phiên cũ và chỉ cài lại những app thất bại.
+05
+Cài đặt phải được xác minh
+
+Không chỉ dựa vào exit code. Phải kiểm tra phần mềm thực sự tồn tại và hoạt động đúng điều kiện nghiệm thu.
+Lưu ý phạm vi bàn giao: Đây là đặc tả sửa code dựa trên kết quả đánh giá source hiện tại, chưa phải source đã chỉnh sửa. Các thông số timeout, cache 10 GB, thời hạn cache 30 ngày và cấu trúc Rescue là những mặc định tôi đề xuất thêm. URL website production, GitHub repository, Google Drive File ID và bộ cài dự phòng thực tế vẫn cần được quản trị viên cung cấp. Đội dev phải kiểm thử trên Windows thật trước khi phát hành.

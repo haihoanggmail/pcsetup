@@ -5,8 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
+    "prebuild": "npm run sync:runner && npm run validate:catalog",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync:runner": "node scripts/sync-runner.mjs",
+    "validate:catalog": "node scripts/validate-catalog.mjs",
+    "build:rescue": "node scripts/build-rescue-package.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "vite": "^6.0.0"

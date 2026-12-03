@@ -1,35 +1,95 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-28",
-  "rawBaseUrl": "https://raw.githubusercontent.com/haihoanggmail/pcsetup/main/public/fonts",
+  "updatedAt": "2026-12-03",
+  "rawBaseUrl": "/fonts",
   "collections": [
     {
       "id": "abc-tcvn3-pack",
       "code": "ABC",
-      "name": "Bộ Font ABC (TCVN3 – .VnTime, .VnArial…)",
-      "shortName": "ABC / TCVN3",
-      "encoding": "TCVN3 (ABC)",
-      "description": "Bộ font bảng mã ABC / TCVN3 (.VnTime, .VnArial, .VnTimeH…) giải nén trực tiếp từ kho GitHub.",
-      "repoPath": "public/fonts/abc-tcvn3.zip",
-      "rawUrl": "https://raw.githubusercontent.com/haihoanggmail/pcsetup/main/public/fonts/abc-tcvn3.zip",
-      "sampleFonts": [".VnTime", ".VnTimeH", ".VnArial", ".VnArialH", ".VnUniverse"],
-      "defaultSelected": false,
+      "version": "1.0.0",
+      "sizeMb": 2.4,
+      "name": "Bộ font ABC",
+      "shortName": "Bộ font ABC",
+      "encoding": ".VnTime, .VnArial, TCVN3",
+      "description": "Bộ font ABC / TCVN3 (.VnTime, .VnArial, .VnTimeH…).",
+      "repoPath": "/fonts/abc-tcvn3.zip",
+      "rawUrl": "/fonts/abc-tcvn3.zip",
+      "sources": [
+        { "type": "website", "path": "/fonts/abc-tcvn3.zip", "priority": 1 },
+        { "type": "github", "path": "/fonts/abc-tcvn3.zip", "priority": 2 },
+        { "type": "google_drive", "path": "/fonts/abc-tcvn3.zip", "priority": 3 }
+      ],
+      "defaultSelected": true,
+      "recommended": true,
       "enabled": true,
-      "tags": ["font", "vietnamese", "abc", "tcvn3", "github"]
+      "tags": ["font", "vietnamese", "abc", "tcvn3"]
     },
     {
       "id": "vni-fonts-pack",
       "code": "VNI",
-      "name": "Bộ Font VNI (VNI-Times, VNI-Helve…)",
-      "shortName": "VNI Windows",
-      "encoding": "VNI-Windows",
-      "description": "Bộ font bảng mã VNI (VNI-Times, VNI-Helve, VNI-Aptima…) giải nén trực tiếp từ kho GitHub.",
-      "repoPath": "public/fonts/vni-fonts.zip",
-      "rawUrl": "https://raw.githubusercontent.com/haihoanggmail/pcsetup/main/public/fonts/vni-fonts.zip",
-      "sampleFonts": ["VNI-Times", "VNI-Helve", "VNI-Aptima", "VNI-Aztek", "VNI-Thufap"],
-      "defaultSelected": false,
+      "version": "1.0.0",
+      "sizeMb": 8.6,
+      "name": "Bộ font VNI",
+      "shortName": "Bộ font VNI",
+      "encoding": "VNI-Times, VNI-Helve, VNI-Windows",
+      "description": "Bộ font VNI (VNI-Times, VNI-Helve, VNI-Aptima…).",
+      "repoPath": "/fonts/vni-fonts.zip",
+      "rawUrl": "/fonts/vni-fonts.zip",
+      "sources": [
+        { "type": "website", "path": "/fonts/vni-fonts.zip", "priority": 1 },
+        { "type": "github", "path": "/fonts/vni-fonts.zip", "priority": 2 },
+        { "type": "google_drive", "path": "/fonts/vni-fonts.zip", "priority": 3 }
+      ],
+      "defaultSelected": true,
+      "recommended": true,
       "enabled": true,
-      "tags": ["font", "vietnamese", "vni", "github"]
+      "tags": ["font", "vietnamese", "vni"]
+    },
+    {
+      "id": "design-basic-fonts-pack",
+      "code": "DESIGN",
+      "version": "1.0.0",
+      "sizeMb": 4.2,
+      "name": "Bộ font thiết kế cơ bản",
+      "shortName": "Bộ font thiết kế cơ bản",
+      "encoding": "Be Vietnam Pro, Montserrat, Roboto, Inter, Open Sans",
+      "description": "Bộ font Unicode hiện đại cho thiết kế đồ họa, slide và văn phòng.",
+      "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/BeVietnamPro-Regular.ttf",
+      "downloadUrls": [
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/BeVietnamPro-Regular.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/BeVietnamPro-Bold.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OpenSans%5Bwdth%2Cwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
+      ],
+      "defaultSelected": false,
+      "recommended": false,
+      "enabled": true,
+      "tags": ["font", "vietnamese", "design", "unicode"]
+    },
+    {
+      "id": "calligraphy-fonts-pack",
+      "code": "CALLIGRAPHY",
+      "version": "1.0.0",
+      "sizeMb": 1.8,
+      "name": "Bộ font thư pháp",
+      "shortName": "Bộ font thư pháp",
+      "encoding": "Dancing Script, Charm, Pacifico, Mali (Việt hóa)",
+      "description": "Bộ font chữ viết tay, thư pháp Việt hóa cho thiệp, banner và ấn phẩm.",
+      "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/DancingScript%5Bwght%5D.ttf",
+      "downloadUrls": [
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/DancingScript%5Bwght%5D.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/charm/Charm-Regular.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/charm/Charm-Bold.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/Pacifico-Regular.ttf",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/mali/Mali-Regular.ttf"
+      ],
+      "defaultSelected": false,
+      "recommended": false,
+      "enabled": true,
+      "tags": ["font", "vietnamese", "calligraphy", "thuphap"]
     }
   ]
 }

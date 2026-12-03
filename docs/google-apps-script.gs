@@ -3,11 +3,11 @@
 // 1. Open Google Sheets -> Extensions -> Apps Script
 // 2. Paste this code.
 // 3. Open Project Settings -> Script Properties -> Add property:
-//    Name: GAS_SECRET   Value: <same secret as GAS_SECRET in Vercel>
+//    Name: GAS_SECRET   Value: <same secret as GAS_SECRET in Vercel, >= 8 chars>
 // 4. Deploy -> New deployment -> Web app:
 //    - Execute as: Me
 //    - Who has access: Anyone
-// 5. Copy the Web app URL and set GAS_WEBHOOK_URL in Vercel Environment Variables.
+// 5. Copy the Web app URL and set GAS_WEBHOOK_URL + GAS_SECRET in Vercel Environment Variables.
 
 function doPost(e) {
   try {
@@ -15,8 +15,8 @@ function doPost(e) {
     var data = JSON.parse(raw);
 
     var expectedSecret = PropertiesService.getScriptProperties().getProperty('GAS_SECRET') || '';
-    if (expectedSecret && data.secret !== expectedSecret) {
-      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Unauthorized' }))
+    if (!expectedSecret || typeof data.secret !== 'string' || data.secret !== expectedSecret) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Unauthorized: GAS_SECRET is required or mismatched' }))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -41,20 +41,20 @@ function doPost(e) {
       sheet.getRange(1, 1, 1, 12).setFontWeight('bold');
     }
 
-    var appsText = Array.isArray(data.apps) ? data.apps.join(', ') : '';
+    var appsText = Array.isArray(data.apps) ? data.apps.slice(0, 60).join(', ') : '';
     sheet.appendRow([
-      data.timeLocal || '',
-      data.time || '',
-      data.event || 'visit',
-      data.device || '',
-      data.location || '',
-      data.country || '',
-      data.ip || '',
-      data.file || '',
-      data.appsCount || 0,
+      String(data.timeLocal || '').slice(0, 64),
+      String(data.time || '').slice(0, 64),
+      data.event === 'download' ? 'download' : 'visit',
+      String(data.device || '').slice(0, 200),
+      String(data.location || '').slice(0, 120),
+      String(data.country || '').slice(0, 32),
+      String(data.ip || '').slice(0, 64),
+      String(data.file || '').slice(0, 80),
+      Number(data.appsCount) || 0,
       appsText,
-      data.timezone || '',
-      data.referrer || ''
+      String(data.timezone || '').slice(0, 64),
+      String(data.referrer || '').slice(0, 200)
     ]);
 
     return ContentService.createTextOutput(JSON.stringify({ ok: true }))

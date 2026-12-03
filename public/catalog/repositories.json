@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "release_version": "2.1.0",
+  "updated_at": "2026-12-03",
+  "repositories": {
+    "website": {
+      "enabled": true,
+      "priority": 10,
+      "base_url": "HACHIHI_WEBSITE_URL",
+      "fallback_urls": []
+    },
+    "github": {
+      "enabled": true,
+      "priority": 20,
+      "base_url": "https://github.com/HACHIHI/pc-setup-packages/releases/download",
+      "release_tag": "stable",
+      "runner_url": "https://raw.githubusercontent.com/HACHIHI/pc-setup-packages/main/runner/Install-HachihiApps.ps1",
+      "pages_url": "https://hachihi.github.io/pc-setup/",
+      "rescue_zip_name": "HACHIHI-PC-Setup-Rescue.zip",
+      "assets": {
+        "/assets/Unikey.zip": "Unikey.zip",
+        "/fonts/abc-tcvn3.zip": "abc-tcvn3.zip",
+        "/fonts/vni-fonts.zip": "vni-fonts.zip"
+      }
+    },
+    "google_drive": {
+      "enabled": true,
+      "priority": 30,
+      "rescue_zip_id": "DRIVE_FILE_ID_RESCUE",
+      "files": {
+        "/assets/Unikey.zip": "DRIVE_FILE_ID_UNIKEY",
+        "/fonts/abc-tcvn3.zip": "DRIVE_FILE_ID_ABC",
+        "/fonts/vni-fonts.zip": "DRIVE_FILE_ID_VNI"
+      }
+    }
+  }
+}

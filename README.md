@@ -1,3 +1,5 @@
+> **V2.1.0 – Stability Fix:** Đọc [báo cáo bàn giao và cấu hình](docs/V2.1-TEST-REPORT.md) trước khi deploy. CI dùng `bun install --frozen-lockfile`, sau đó `npm run build`. Google Drive và bộ cài WinGet fallback cần cấu hình thật.
+
 # HACHIHI PC Setup V1
 
 Website chọn phần mềm Windows + PowerShell Runner. Frontend tĩnh, danh mục JSON, deploy trên Vercel; không cần database, backend hay tài khoản người dùng.

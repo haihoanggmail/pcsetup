@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "release_version": "2.1.0",
+  "catalog_schema": 2,
+  "runner_min_version": "2.1.0",
+  "scheduler": {
+    "max_workers": 3,
+    "max_downloads": 3,
+    "max_msi_installs": 1,
+    "max_font_installs": 1,
+    "safe_mode": true
+  },
+  "timeouts": {
+    "preflight_seconds": 60,
+    "connect_seconds": 30,
+    "download_idle_seconds": 60,
+    "download_total_seconds": 900,
+    "install_seconds": 1200,
+    "runtime_install_seconds": 1800,
+    "windows_feature_seconds": 2700,
+    "verification_seconds": 120
+  },
+  "retry": {
+    "source_max_attempts": 2,
+    "msi_1618_delays_seconds": [
+      5,
+      15,
+      30,
+      60,
+      60
+    ],
+    "max_total_retry_wait_seconds": 240
+  },
+  "cache": {
+    "enabled": true,
+    "max_size_gb": 10,
+    "retention_days": 30,
+    "external_cache_path": ""
+  },
+  "security": {
+    "require_https": true,
+    "allow_localhost_in_dev": true,
+    "max_download_bytes": 524288000,
+    "max_extract_bytes": 524288000,
+    "allowed_download_domains": [
+      "hachihi.vn",
+      "*.hachihi.vn",
+      "*.vercel.app",
+      "*.github.io",
+      "github.com",
+      "objects.githubusercontent.com",
+      "release-assets.githubusercontent.com",
+      "raw.githubusercontent.com",
+      "codeload.github.com",
+      "drive.google.com",
+      "drive.usercontent.google.com",
+      "docs.google.com",
+      "*.googleusercontent.com",
+      "aka.ms",
+      "download.microsoft.com",
+      "download.visualstudio.microsoft.com",
+      "dl.google.com",
+      "download.mozilla.org"
+    ]
+  }
+}

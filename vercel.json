@@ -1,4 +1,8 @@
 {
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/main/public/(.*)", "destination": "/$1" },
+    { "source": "/public/(.*)", "destination": "/$1" },
+    { "source": "/((?!api/|fonts/|runner/|catalog/|assets/).*)", "destination": "/index.html" }
+  ],
   "headers": [{ "source": "/runner/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] }]
 }
